@@ -1,0 +1,145 @@
+# =============================================================================
+# Example ASR data templates
+# =============================================================================
+
+- text: "{boss}は{character}で{skill}を試したい"
+  act: "statement"
+  emotion: "confident"
+  register: "casual"
+  emoji: false
+  emoji_key: "confident"
+  emoji_pos: "tail"
+
+- text: "{position}に集まって{task}を確認しよう"
+  act: "command"
+  emotion: "neutral"
+  register: "casual"
+  emoji: false
+  emoji_key: "confident"
+  emoji_pos: "tail"
+
+- text: "{character}の{skill}って{boss}に刺さるかな"
+  act: "wondering"
+  emotion: "wondering"
+  register: "casual"
+  emoji: false
+  emoji_key: "wondering"
+  emoji_pos: "tail"
+
+- text: "{task}なら{position}スタートの方が安定すると思う"
+  act: "statement"
+  emotion: "neutral"
+  register: "casual"
+  emoji: false
+  emoji_key: "confident"
+  emoji_pos: "tail"
+
+- text: "{boss}相手に{skill}を切るタイミングを合わせたい"
+  act: "statement"
+  emotion: "confident"
+  register: "polite"
+  emoji: false
+  emoji_key: "confident"
+  emoji_pos: "tail"
+
+- text: "{character}を入れると{task}がかなり楽になる"
+  act: "statement"
+  emotion: "happy"
+  register: "casual"
+  emoji: true
+  emoji_key: "happy"
+  emoji_pos: "tail"
+
+- text: "{position}で止まると{boss}の攻撃を受けやすい"
+  act: "statement"
+  emotion: "sad"
+  register: "casual"
+  emoji: true
+  emoji_key: "sad"
+  emoji_pos: "tail"
+
+- text: "{skill}の後に{character}を動かすのはどう"
+  act: "question"
+  emotion: "wondering"
+  register: "casual"
+  emoji: false
+  emoji_key: "wondering"
+  emoji_pos: "tail"
+
+- text: "{boss}の後半は{task}を優先したい"
+  act: "statement"
+  emotion: "confident"
+  register: "polite"
+  emoji: false
+  emoji_key: "confident"
+  emoji_pos: "tail"
+
+- text: "{position}から{skill}を使うと急に安定した"
+  act: "statement"
+  emotion: "surprise"
+  register: "casual"
+  emoji: true
+  emoji_key: "surprise"
+  emoji_pos: "tail"
+
+- text: "{SUBJ}を軸にした{task}と{skill}を比較したい"
+  act: "compare"
+  emotion: "neutral"
+  register: "casual"
+  emoji: false
+  emoji_key: "confident"
+  emoji_pos: "tail"
+  slots:
+    SUBJ: ["character", "boss"]
+
+- text: "{SUBJ}が厳しいなら{position}で{skill}を先に使う"
+  act: "condition"
+  emotion: "confident"
+  register: "casual"
+  emoji: false
+  emoji_key: "confident"
+  emoji_pos: "tail"
+  slots:
+    SUBJ: ["character", "boss"]
+
+- text: "次は{CHAR}入りの{task}を試します"
+  act: "statement"
+  emotion: "neutral"
+  register: "polite"
+  emoji: false
+  emoji_key: "confident"
+  emoji_pos: "tail"
+  slots:
+    CHAR: ["character"]
+
+- text: "今のログでは「{boss}には{skill}が有効」と話していた"
+  act: "quote"
+  emotion: "neutral"
+  register: "narration"
+  emoji: false
+  emoji_key: "narration"
+  emoji_pos: "tail"
+
+- text: "{task}の結果をあとで共有します"
+  act: "statement"
+  emotion: "neutral"
+  register: "phone"
+  emoji: false
+  emoji_key: "phone"
+  emoji_pos: "tail"
+
+- text: "{position}集合、{skill}、すぐ{task}"
+  act: "command"
+  emotion: "excited"
+  register: "fast"
+  emoji: true
+  emoji_key: "fast"
+  emoji_pos: "head"
+
+- text: "{boss}の動きを見てから{skill}を使おう"
+  act: "command"
+  emotion: "neutral"
+  register: "slow"
+  emoji: false
+  emoji_key: "slow"
+  emoji_pos: "tail"

@@ -1,0 +1,79 @@
+# Python / Virtual Environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# Editor / OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+*.bak
+
+# External TTS / local cloned repositories
+Irodori-TTS/
+Style-Bert-VITS2/
+
+# Local private data, caches, models, and generated outputs
+data/
+models/
+model/
+model_assets/
+outputs/
+work/
+research/
+real_speech_cache/
+checkpoints/
+checkpoint-*/
+adapter/
+adapters/
+lora/
+runs/
+wandb/
+
+# Audio files (strictly never commit recordings or TTS outputs)
+*.wav
+*.flac
+*.mp3
+*.m4a
+*.ogg
+*.opus
+
+# Model weights & large binary archives
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.msgpack
+*.onnx
+*.npy
+*.npz
+*.pkl
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+
+# Logs & temporary files
+*.log
+trash/
+scripts/trash/
+
+# Secrets / local environment configs
+.env
+*.env
+config.local.*
+secrets.*
+*token*
+*credentials*
+
+# Local private runner scripts / scratch notes
+run.sh
+run_full.sh
+run_test.sh
+command.md

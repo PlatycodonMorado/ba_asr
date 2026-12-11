@@ -1,0 +1,30 @@
+# ============================================================
+# ba_asr: Domain-Adapted Whisper LoRA Pipeline Dependencies
+# ============================================================
+# Note:
+# - PyTorch (torch) should be installed matching your CUDA environment
+#   (preinstalled on Google Colab; see https://pytorch.org for local CUDA).
+# - Irodori-TTS is an external optional dependency for synthetic speech
+#   generation only and is intentionally excluded from training/eval deps.
+
+# --- Data Generation & Preprocessing ---
+numpy>=1.26.0
+scipy>=1.11.0
+PyYAML>=6.0.1
+matplotlib>=3.8.0
+soundfile>=0.12.1
+librosa>=0.10.2
+tqdm>=4.66.0
+
+# --- Training, Augmentation & LoRA Merge (Colab GPU) ---
+transformers>=4.44.0,<5.0.0
+peft>=0.13.0
+accelerate>=0.34.0
+datasets>=2.19.0,<4.0.0
+huggingface-hub>=0.24.0
+safetensors>=0.4.3
+audiomentations>=0.37.0
+
+# --- Quantized Conversion & Local 8GB GPU Inference / Eval ---
+ctranslate2>=4.4.0
+faster-whisper>=1.1.0

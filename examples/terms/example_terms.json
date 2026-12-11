@@ -1,0 +1,82 @@
+{
+  "character": [
+    {
+      "surface": "アルファ",
+      "reading": "アルファ"
+    },
+    {
+      "surface": "ベータ",
+      "reading": "ベータ"
+    },
+    {
+      "surface": "ガンマ",
+      "reading": "ガンマ"
+    }
+  ],
+  "boss": [
+    {
+      "surface": "黒曜竜",
+      "reading": "コクヨウリュウ"
+    },
+    {
+      "surface": "白銀巨人",
+      "reading": "ハクギンキョジン"
+    },
+    {
+      "surface": "機械天使",
+      "reading": "キカイテンシ"
+    }
+  ],
+  "skill": [
+    {
+      "surface": "集中砲火",
+      "reading": "シュウチュウホウカ"
+    },
+    {
+      "surface": "防御展開",
+      "reading": "ボウギョテンカイ"
+    },
+    {
+      "surface": "再集合",
+      "reading": "サイシュウゴウ"
+    }
+  ],
+  "position": [
+    {
+      "surface": "中央",
+      "reading": "チュウオウ"
+    },
+    {
+      "surface": "左奥",
+      "reading": "ヒダリオク"
+    },
+    {
+      "surface": "右手前",
+      "reading": "ミギテマエ"
+    }
+  ],
+  "task": [
+    {
+      "surface": "火力検証",
+      "reading": "カリョクケンショウ"
+    },
+    {
+      "surface": "編成比較",
+      "reading": "ヘンセイヒカク"
+    },
+    {
+      "surface": "タイム短縮",
+      "reading": "タイムタンシュク"
+    }
+  ],
+  "student_familyname": [
+    {
+      "surface": "山田",
+      "reading": "ヤマダ"
+    },
+    {
+      "surface": "佐藤",
+      "reading": "サトウ"
+    }
+  ]
+}
