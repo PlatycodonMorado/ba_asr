@@ -6,11 +6,13 @@
   出るようにしつつ、最大出現回数 z を最小化して分布をほぼ均等にする。
 - カテゴリ内の用語選択は使用回数最小を優先(ラウンドロビン的)で揺らぎを抑える。
 - emoji はテンプレの emotion / emoji_key からプールを引いて付与(文字列直書きは廃止)。
-- 出力は各文につき TTS入力(読み版) と ラベル(表記版) の二系統。
+- 出力の text から normalize_reading_v2.py が TTS 入力 text_for_tts を作る。
 - 用語ごとの出現回数を matplotlib で可視化。
 
 Usage:
-    uv run python generate_sentences.py --min-count 30
+    python scripts/generate_sentences_lp_v3.py --templates examples/prompts/example_templates.yaml \
+        --terms examples/terms/example_terms.json --emojis examples/prompts/example_emoji_styles.json \
+        --output work/example/intermediate/sentences.jsonl --plot work/example/intermediate/term_frequency.png
 """
 from __future__ import annotations
 
@@ -386,10 +388,16 @@ def main():
                     help="試走用: LP後のタスクを先頭N件に切る(均等性は保証されない)")
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
+    if args.limit is not None and args.limit <= 0:
+        ap.error("--limit must be positive")
+    if args.min_count < 0 or args.min_template_use < 0:
+        ap.error("--min-count and --min-template-use must not be negative")
 
     rng = random.Random(args.seed)
-    terms_db = {k: v for k, v in json.load(open(args.terms)).items() if v}
-    emoji_db = json.load(open(args.emojis))
+    with open(args.terms, encoding="utf-8") as f:
+        terms_db = {k: v for k, v in json.load(f).items() if v}
+    with open(args.emojis, encoding="utf-8") as f:
+        emoji_db = json.load(f)
 
     records = load_templates(args.templates, terms_db, emoji_db)
     s = summarize(records)
@@ -401,7 +409,8 @@ def main():
 
     # 感情ごと上限: neutral は --neutral-max-ratio、その他は --emotion-cap 一律。
     # 受け皿(各感情の単独スロット受け)が揃っている前提で、上限が分散を強制する。
-    present_emotions = set(template_emotions)
+    # 同一 seed でも制約行の順が異なると LP 解の丸め結果が変わり得る。
+    present_emotions = sorted(set(template_emotions))
     emotion_caps = {}
     emotion_floors = {}
     for e in present_emotions:
@@ -420,7 +429,12 @@ def main():
         emotion_min_ratios=emotion_floors,
     )
     total = sum(x_int)
-    print(f"LP solved. total sentences to generate: {total}")
+    if not total:
+        ap.error("No sentences to generate. Check templates and count settings.")
+    if x_cont is None:
+        print(f"WARNING: using fallback counts ({total} sentences). LP constraints are not guaranteed.")
+    else:
+        print(f"LP solved. total sentences to generate: {total}")
 
     out_path = pathlib.Path(args.output)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -505,7 +519,7 @@ def main():
         print(f"NOTE: {len(below)} terms below min_count={args.min_count}:")
         for cat, sf, cnt in below[:10]:
             print(f"  [{cat}] {sf} = {cnt}")
-    else:
+    elif not uncovered:
         print(f"all constrained terms reached >= {args.min_count}.")
 
     # 出現回数の均等性(カテゴリ別 min/max/mean)

@@ -79,6 +79,8 @@ def _validate_entry(entry, terms_db, emoji_db, idx):
                 f"{where}: emotion=neutral で emoji=true だが emoji_key 未指定。"
                 f" neutral には emoji プールが無いので emoji_key を明示すること"
             )
+        if not emoji_db[key]:
+            raise ValueError(f"{where}: emoji キー {key!r} の候補が空です")
 
     # emoji_pos チェック
     pos = entry.get("emoji_pos", DEFAULTS["emoji_pos"])
@@ -125,10 +127,11 @@ def _expand_entry(entry):
 
     keys = list(slots.keys())
     for combo in itertools.product(*[slots[k] for k in keys]):
-        text = entry["text"]
-        for slot_name, cat in zip(keys, combo):
-            # {SUBJ} -> {boss} のようにカテゴリ名スロットへ置換
-            text = text.replace("{" + slot_name + "}", "{" + cat + "}")
+        # 置換先が別の可変スロット名でも、元のスロットだけを展開する。
+        categories = dict(zip(keys, combo))
+        text = SLOT_RE.sub(
+            lambda m: "{" + categories.get(m[1], m[1]) + "}", entry["text"]
+        )
         yield _make_record(text, entry)
 
 
@@ -181,8 +184,10 @@ if __name__ == "__main__":
     ap.add_argument("--emojis", default="../data/prompts/emoji_styles.json")
     args = ap.parse_args()
 
-    terms_db = {k: v for k, v in json.load(open(args.terms)).items() if v}
-    emoji_db = json.load(open(args.emojis))
+    with open(args.terms, encoding="utf-8") as f:
+        terms_db = {k: v for k, v in json.load(f).items() if v}
+    with open(args.emojis, encoding="utf-8") as f:
+        emoji_db = json.load(f)
     recs = load_templates(args.templates, terms_db, emoji_db)
     s = summarize(recs)
     print(f"expanded templates: {s['total']}  (with emoji: {s['with_emoji']})")

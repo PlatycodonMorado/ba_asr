@@ -77,13 +77,20 @@ if [ ! -d "$IRODORI_TTS_DIR" ]; then
   exit 0
 fi
 
+project_path() {
+  case "$1" in
+    /*|[A-Za-z]:[/\\]*) printf '%s\n' "$1" ;;
+    *) printf '%s/%s\n' "$SCRIPT_DIR" "$1" ;;
+  esac
+}
+
 (
   cd "$IRODORI_TTS_DIR"
   uv run python "$SCRIPT_DIR/scripts/synthesize_v3.py" \
-    --input "$SCRIPT_DIR/$SENTENCES_KANA_JSONL" \
-    --voices "$SCRIPT_DIR/$VOICES" \
-    --emotion-styles "$SCRIPT_DIR/$EMOTION_STYLES" \
-    --output-dir "$SCRIPT_DIR/$TTS_DATASET_DIR" \
+    --input "$(project_path "$SENTENCES_KANA_JSONL")" \
+    --voices "$(project_path "$VOICES")" \
+    --emotion-styles "$(project_path "$EMOTION_STYLES")" \
+    --output-dir "$(project_path "$TTS_DATASET_DIR")" \
     --resume \
     --limit "$SYNTH_LIMIT" \
     --cfg-scale-text "$CFG_TEXT" \

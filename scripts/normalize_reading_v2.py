@@ -18,8 +18,8 @@ sentences.jsonl の text を「TTSに渡す用テキスト」(text_for_tts)に�
   二度とマッチ対象にならない(re.sub の単一パス性質)。これで連鎖置換を根絶する。
 
 Usage:
-    cd Irodori-TTS
-    uv run python ../scripts/normalize_reading.py
+    python scripts/normalize_reading_v2.py --input work/example/intermediate/sentences.jsonl \
+        --output work/example/intermediate/sentences_with_kana.jsonl --terms examples/terms/example_terms.json
 """
 from __future__ import annotations
 
@@ -30,12 +30,13 @@ import re
 
 
 def build_term_map(terms_path, excluded=None):
-    """surface→reading の辞書を作る。surface==reading は変換不要なので除外。
+    """surface→reading の辞書を作る。同じ読みの語も短い部分語の置換を防ぐため残す。
 
     excluded: 変換対象から外すカテゴリ集合(例: student_familyname)。
     """
     excluded = excluded or set()
-    db = json.load(open(terms_path))
+    with open(terms_path, encoding="utf-8") as f:
+        db = json.load(f)
     mapping = {}
     for cat, items in db.items():
         if cat in excluded:
@@ -43,7 +44,7 @@ def build_term_map(terms_path, excluded=None):
         for it in items:
             surface = it.get("surface")
             reading = it.get("reading")
-            if surface and reading and surface != reading:
+            if surface and reading:
                 # 同一 surface が複数カテゴリで別 reading を持つ場合は
                 # 先勝ち(必要なら警告)。基本は一意の想定。
                 if surface in mapping and mapping[surface] != reading:
@@ -85,9 +86,11 @@ def main():
 
     mapping = build_term_map(args.terms, excluded=set(args.exclude))
     pattern = build_pattern(mapping)
-    print(f"[init] loaded {len(mapping)} term replacements")
+    print(f"[init] loaded {len(mapping)} terms")
 
     out_path = pathlib.Path(args.output)
+    if out_path.exists() and any(out_path.samefile(p) for p in (args.input, args.terms)):
+        ap.error("--output には --input や --terms と別のファイルを指定してください")
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     n = 0
