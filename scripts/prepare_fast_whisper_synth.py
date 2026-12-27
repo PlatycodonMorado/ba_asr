@@ -6,11 +6,11 @@ Irodori-TTS を使って早口（⏩ / ⏩⏩）・囁き（👂）の追加学�
 特徴:
   - 既存の data/tts_dataset/ と Irodori-TTS/ は読み取り専用で参照。
   - バンドル（work/colab_bundle.tar）の train.jsonl に含まれる ID からのみ抽出するため、
-    valid / test へのデータリークを完全に防ぐ。
+    同じデータの valid / test の ID を選ばない。バンドルがなければ停止する。
   - ASR 教師ラベル (text) には絵文字を入れず、TTS 入力 (text_for_tts) にのみ ⏩ / ⏩⏩ / 👂 を付与。
   - --plan-only（デフォルト）: 合成計画 JSONL のみ作成（GPU不要・数秒で完了）。
   - --synthesize: Irodori-TTS で合成し、元音声との長さ比（dur_ratio）および音量チェックで
-    極端に崩れた・無音・速くなっていないサンプルを自動除外しつつ 16kHz mono FLAC で保存。
+    無音や許容範囲外のサンプルを除外し、16kHz mono FLAC で保存。
 
 Usage (プロジェクトルート から実行):
   # 1) 計画 JSONL のみ作成（2,000 件）
@@ -35,7 +35,7 @@ import tarfile
 import traceback
 from collections import Counter
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 import numpy as np
 
@@ -81,29 +81,37 @@ def strip_emojis(text: str, used_emojis: list[str] | None) -> str:
     return ZWJ_AND_VARIATION_PATTERN.sub("", text).strip()
 
 
-def load_train_ids_from_bundle(bundle_tar: Path) -> set[str]:
-    """valid / test リークを防ぐため、バンドル内 train.jsonl の ID 集合のみを返す。"""
-    ids: set[str] = set()
+def load_train_texts_from_bundle(bundle_tar: Path) -> dict[str, str]:
+    """過去のバンドルに同一 ID が混入していないか確認し、学習用の ID と文を返す。"""
+    texts: dict[str, str] = {}
     with tarfile.open(bundle_tar, "r:*") as tf:
-        member = tf.extractfile("manifests/train.jsonl")
-        if member is None:
-            raise FileNotFoundError(f"manifests/train.jsonl not found in {bundle_tar}")
-        for line in member.read().decode("utf-8").splitlines():
-            if line.strip():
-                ids.add(str(json.loads(line)["id"]))
-    return ids
+        for split in ("train", "valid", "test"):
+            name = f"manifests/{split}.jsonl"
+            if split != "train" and name not in tf.getnames():
+                continue
+            with tf.extractfile(name) as member:
+                for line in member:
+                    if not line.strip():
+                        continue
+                    row = json.loads(line)
+                    key = str(row["id"])
+                    if key in texts:
+                        raise ValueError(f"Duplicate training id={key} in {name}")
+                    if split == "train":
+                        texts[key] = row["text"]
+    return texts
 
 
 def select_balanced_candidates(
     metadata_rows: list[dict[str, Any]],
-    allowed_ids: set[str] | None,
+    allowed_ids: set[str],
     count: int,
     seed: int,
 ) -> list[dict[str, Any]]:
     """
     train 所属レコードから、用語カバレッジが偏らないよう最小出現優先＋ランダムで count 件を選定。
     """
-    pool = [r for r in metadata_rows if (allowed_ids is None or str(r.get("id")) in allowed_ids)]
+    pool = [r for r in metadata_rows if str(r.get("id")) in allowed_ids]
     if not pool:
         raise RuntimeError("No candidate records found after filtering by train IDs.")
 
@@ -138,7 +146,7 @@ def select_balanced_candidates(
 def build_plan(
     metadata_path: Path,
     dataset_root: Path,
-    bundle_tar: Path | None,
+    bundle_tar: Path,
     voices_path: Path,
     count: int,
     fast_ratio: float,
@@ -150,13 +158,14 @@ def build_plan(
     if abs(ratio_sum - 1.0) > 1e-6:
         raise ValueError(f"Style ratios must sum to 1.0, got {ratio_sum:.4f}")
 
-    metadata_rows = [
-        json.loads(l) for l in metadata_path.open(encoding="utf-8") if l.strip()
-    ]
-    allowed_ids = load_train_ids_from_bundle(bundle_tar) if (bundle_tar and bundle_tar.exists()) else None
+    if not bundle_tar or not bundle_tar.is_file():
+        raise FileNotFoundError(f"Training split required: {bundle_tar}")
+    train_texts = load_train_texts_from_bundle(bundle_tar)
+    with metadata_path.open(encoding="utf-8") as f:
+        metadata_rows = [json.loads(line) for line in f if line.strip()]
     voices = json.loads(voices_path.read_text(encoding="utf-8"))["voices"]
 
-    candidates = select_balanced_candidates(metadata_rows, allowed_ids, count=count, seed=seed)
+    candidates = select_balanced_candidates(metadata_rows, set(train_texts), count=count, seed=seed)
     rng = random.Random(seed)
 
     n_fast = int(round(len(candidates) * fast_ratio))
@@ -168,10 +177,22 @@ def build_plan(
     )
     rng.shuffle(styles)
 
+    # ID は生成ごとに振り直されるため、同じ ID の別の文を追加学習しない。
+    # バンドル作成時に選べる句読点・絵文字除去の違いだけは許容する。
+    if __package__:
+        from .prepare_colab_bundle import normalize_asr_text
+    else:
+        from prepare_colab_bundle import normalize_asr_text
+
     plan: list[dict[str, Any]] = []
     for idx, (rec, style) in enumerate(zip(candidates, styles)):
         spec = STYLE_SPECS[style]
-        clean_label = strip_emojis(str(rec["text"]), rec.get("used_emojis"))
+        if not any(
+            train_texts[str(rec["id"])] == normalize_asr_text(str(rec["text"]), rec.get("used_emojis"), punct, emoji)
+            for punct in (False, True) for emoji in (False, True)
+        ):
+            raise ValueError(f"Training label mismatch for id={rec['id']}. Check the bundle and dataset.")
+        clean_label = train_texts[str(rec["id"])]
         clean_tts_base = strip_emojis(str(rec.get("text_for_tts") or clean_label), rec.get("used_emojis"))
 
         emoji = spec["emoji"]
@@ -212,9 +233,14 @@ def evaluate_audio_quality(
 ) -> tuple[bool, dict[str, Any]]:
     """
     合成音声の長さ・RMS・元音声との長さ比チェック。
-    極端に崩れた・無音・早口指定なのに逆に長くなった音声を弾く。
+    長さ比は元音声が 0.3 秒超のときのみ検査する。早口でも少し長くなることは許容する。
     """
     dur = len(audio_16k) / 16000.0
+    if not audio_16k.size or not np.isfinite(audio_16k).all():
+        return False, {
+            "duration": round(dur, 4), "rms_db": None, "dur_ratio": None,
+            "reject_reasons": ["non_finite_audio" if audio_16k.size else "empty_audio"],
+        }
     rms = float(np.sqrt(np.mean(audio_16k ** 2))) + 1e-12
     rms_db = 20.0 * float(np.log10(rms))
     spec = STYLE_SPECS[style]
@@ -254,6 +280,36 @@ def resample_to_16k(audio: np.ndarray, sr: int) -> np.ndarray:
     return librosa.resample(audio, orig_sr=sr, target_sr=16000).astype(np.float32)
 
 
+def load_done_ids(targets: list[dict[str, Any]], out_dir: Path) -> set[str]:
+    """採択・棄却の記録を今回の計画と照合し、処理済みの ID を返す。"""
+    planned = {r["id"]: r for r in targets}
+    done_ids: set[str] = set()
+    for p in (out_dir / "manifest_accepted.jsonl", out_dir / "manifest_rejected.jsonl"):
+        if p.exists():
+            with p.open(encoding="utf-8") as f:
+                for line in f:
+                    if not line.strip():
+                        continue
+                    old = json.loads(line)
+                    key = old["id"]
+                    rec = planned.get(key)
+                    if key in done_ids or rec is None or any(old.get(k) != v for k, v in rec.items()):
+                        raise ValueError(f"Inconsistent resume data for id={key} in {p}. Use a new output directory.")
+                    if p.name == "manifest_accepted.jsonl" and not (out_dir / old["audio"]).is_file():
+                        raise FileNotFoundError(f"Missing accepted audio for id={key}")
+                    done_ids.add(key)
+    return done_ids
+
+
+def open_records(path: Path, resume: bool) -> TextIO:
+    """追記用に開く。末尾の改行だけが欠けた記録に、次の行をつなげない。"""
+    unterminated = resume and path.exists() and path.read_bytes()[-1:] not in (b"", b"\n")
+    f = path.open("a" if resume else "w", encoding="utf-8")
+    if unterminated:
+        f.write("\n")
+    return f
+
+
 def run_synthesis(
     plan: list[dict[str, Any]],
     out_dir: Path,
@@ -281,18 +337,12 @@ def run_synthesis(
     acc_path = out_dir / "manifest_accepted.jsonl"
     rej_path = out_dir / "manifest_rejected.jsonl"
 
+    targets = plan[:limit] if limit is not None else plan
     done_ids: set[str] = set()
     if resume:
-        for p in (acc_path, rej_path):
-            if p.exists():
-                for line in p.open(encoding="utf-8"):
-                    try:
-                        done_ids.add(json.loads(line)["id"])
-                    except Exception:
-                        continue
+        done_ids = load_done_ids(targets, out_dir)
         print(f"[resume] {len(done_ids)} already processed")
 
-    targets = plan[:limit] if limit is not None else plan
     pending = [r for r in targets if r["id"] not in done_ids]
     print(f"[synth] pending={len(pending)} (total plan={len(targets)})")
     if not pending:
@@ -314,12 +364,13 @@ def run_synthesis(
     runtime, _ = get_cached_runtime(key)
 
     rng = random.Random(seed_base)
-    mode = "a" if resume else "w"
     n_acc = n_rej = n_err = 0
 
-    with acc_path.open(mode, encoding="utf-8") as facc, rej_path.open(mode, encoding="utf-8") as frej:
-        for rec in pending:
+    with open_records(acc_path, resume) as facc, open_records(rej_path, resume) as frej:
+        for rec in targets:
             seed = rng.randint(0, 2**31 - 1)
+            if rec["id"] in done_ids:
+                continue
             try:
                 req = SamplingRequest(
                     text=rec["text_for_tts"],
@@ -334,7 +385,10 @@ def run_synthesis(
                 wav = np.asarray(result.audio, dtype=np.float32)
                 if wav.ndim == 2:
                     wav = wav.mean(axis=0 if wav.shape[0] <= 2 else 1)
-                wav_16k = np.clip(resample_to_16k(wav, int(result.sample_rate)), -1.0, 1.0)
+                wav_16k = resample_to_16k(wav, int(result.sample_rate))
+                # inf をクリップで ±1 に変換すると品質チェックで異常を検出できない。
+                if np.isfinite(wav_16k).all():
+                    wav_16k = np.clip(wav_16k, -1.0, 1.0)
 
                 ok, qm = evaluate_audio_quality(wav_16k, rec["style"], rec["orig_duration"])
                 out_row = {
@@ -360,6 +414,8 @@ def run_synthesis(
                 traceback.print_exc()
 
     print(f"\n[done] accepted={n_acc}, rejected={n_rej}, errors={n_err}")
+    if n_err:
+        raise SystemExit(1)
 
 
 def main() -> None:
@@ -418,7 +474,7 @@ def main() -> None:
     plan = build_plan(
         metadata_path=metadata_path,
         dataset_root=dataset_root,
-        bundle_tar=bundle_tar if bundle_tar.exists() else None,
+        bundle_tar=bundle_tar,
         voices_path=voices_path,
         count=args.count,
         fast_ratio=args.fast_ratio,
@@ -427,6 +483,9 @@ def main() -> None:
         seed=args.seed,
     )
 
+    if args.resume and args.synthesize and not args.plan_only:
+        # 再開できない場合に、以前の計画を書き換えない。
+        load_done_ids(plan[:args.limit], out_dir)
     with plan_path.open("w", encoding="utf-8") as f:
         for r in plan:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
@@ -437,7 +496,7 @@ def main() -> None:
     print(f"plan_path     : {plan_path} ({len(plan)} samples)")
     print(f"styles        : {dict(style_c)}")
     print(f"unique terms  : {terms_covered}")
-    print(f"leak guard    : {'train.jsonl IDs only' if bundle_tar.exists() else 'WARNING: bundle_tar not found'}")
+    print("leak guard    : train.jsonl IDs only")
 
     if args.synthesize and not args.plan_only:
         run_synthesis(
