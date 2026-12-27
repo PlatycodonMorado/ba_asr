@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install lightweight test deps (no torch)
-        run: python -m pip install --upgrade pip numpy pytest
+        run: python -m pip install --upgrade pip numpy pytest PyYAML scipy soundfile
       - name: Syntax check (py_compile)
         run: python -m compileall -q scripts tests
       - name: Unit tests
