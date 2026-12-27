@@ -26,8 +26,8 @@
 - **CER**: 文字誤り率です。置き換え、抜け、挿入の文字数の合計を、正解の文字数で割った値で、低いほど正確です。Micro は、全発話の文字をまとめて計算したことを表します。`pt` はパーセントポイントです。
 - **モデル名**: 「新パイプライン」は、stage1 より前に作ったモデルです。
 - **発話の区分**: `fast` は早口、`quiet` は小声や語尾が小さくなる発話、`normal` はどちらにも当てはまらない発話です。`fast` と `quiet` の両方に当てはまる発話があるため、件数の合計は 63 を超えます。
-- **過剰出力**: 用語再現率の括弧内の `+` は、正解にない用語を余分に出力した数です。
-- **反復暴走**: 同じ語句を繰り返し出力し続ける誤りです。同じ文字が 9 回以上、または 2〜12 文字の語句が 4 回以上続いた発話を数えています。
+- **過剰出力**: 用語再現率の括弧内の `+` は、発話ごとに正解の出現回数を超えて出力した用語の延べ数です。
+- **反復暴走**: 空白を除き、同じ文字が 9 回以上、または 2〜12 文字のまとまりが 4 回以上続いた発話を数えています。同じ文字 8 回も、同じ 2 文字の 4 回反復として検出されます。
 - **RTF**: 処理時間を音声の長さで割った値で、小さいほど速いことを表します。
 
 ※旧パイプラインでは、`lr=1e-4` で 1 epoch 学習したモデルが、合成音声の検証データ 100 件のうち 14 件で反復暴走を起こしました。そのため、`lr=5e-5` で学習したモデルの途中のチェックポイント（`ckpt-200`）を手動で採用しています。
@@ -70,7 +70,7 @@
    - 即効性のある施策として `hotwords` の語数最適化（18 語と 60 語の比較）を検証しました（語彙は評価データの分析から選んだため、評価データに合わせ込んだ in-sample の結果です）。あわせて、**語尾減衰の `TailFadeAugment`、後段雑音、早口寄りの `TimeStretch`、および Decoder の 6 種の線形層（`r=16`）** を取り入れる形でパイプラインを拡張しました（この方針で学習したモデルが stage1 です）。
 5. **コードレビューによる修正**
    - 学習データをバッチにまとめる処理（コレータ）が、labels 先頭の開始トークンを `tokenizer.bos_token_id`（Whisper では `<|endoftext|>`）と比較していたため、開始トークンが除去されず、Decoder 入力で `[SOT, SOT, ja, ...]` のように開始トークン（SOT）が二重になる不具合がありました。これを `decoder_start_token_id` と比較するように修正しました（「新パイプライン」は修正前、stage1 と stage2 は修正後に学習したモデルです）。
-   - `GainTransition(-18, -8)` は音声全体を小さくするだけで語尾減衰の再現になっていなかったため、前半を保ちながら語尾だけを下げる `TailFadeAugment` に置き換えました。
+   - `GainTransition(-18, -8)` は開始と終了のゲインを同じ範囲から別々に選ぶため、後半の方が大きくなる場合もあります。前半を保ちながら語尾を下げる `TailFadeAugment` に置き換えました。
 
 ---
 
@@ -125,7 +125,8 @@ ba_asr/
 │   ├── eval_real_ct2.py               # faster-whisper逐次推論・RTF計測・hotwords評価
 │   └── eval_labeled_compare.py        # タグ別CER・最長一致用語評価・Bootstrap＆符号検定
 ├── tests/
-│   └── test_core.py                   # 正規化・CER・用語評価・符号検定・コレータ・語尾減衰のユニットテスト
+│   ├── test_core.py                   # 正規化・CER・用語評価・符号検定・コレータ・語尾減衰
+│   └── test_*.py                      # 生成・合成・分割・学習・変換・評価・Colab とシェルの回帰テスト
 ├── reports/                           # 集計統計のみの公開版（書き起こし本文は非公開）
 │   ├── stage1_stage2_report.md        # stage1・stage2 を含む 5 モデル比較（最新）
 │   ├── three_way_comparison_report.md # Base vs 旧モデル vs 新モデル 3者比較
@@ -141,25 +142,31 @@ ba_asr/
 ## 5. クイックスタート
 
 ### セットアップ
+Python 3.11 または 3.12 を使用し、以下のコマンドはリポジトリのルートで実行します。
 ```bash
-pip install -r requirements.txt
-# PyTorch はお使いの CUDA 環境に合わせてインストールしてください（Colab ではプリインストール済み）
+# 軽量テストのみ（GPU・torch 不要。追加依存が必要なテストはスキップ）
+python3 -m pip install numpy pytest PyYAML scipy soundfile
+python3 -m pytest -q
 
-# ユニットテスト（GPU・torch 不要）
-pip install numpy pytest
-pytest -q
+# パイプライン全体を使う場合は、先に環境に合う PyTorch を用意してください。
+# Colab の PyTorch はプリインストール済みです。
+python3 -m pip install -r requirements.txt
 ```
 
 ### ① 公開サンプルデータでの生成・バンドル化デモ
 ```bash
-MIN_COUNT=1 LIMIT=20 SYNTH_LIMIT=5 ./run_example.sh
+MIN_COUNT=1 LIMIT=20 SYNTH_LIMIT=5 bash run_example.sh
 ```
-※音声合成を行う場合のみ、外部依存として [Irodori-TTS](https://github.com/Aratako/Irodori-TTS) を別途導入し、`export IRODORI_TTS_DIR=/path/to/Irodori-TTS` を設定してください。
+Python の依存は上記の requirements.txt を使います。合成まで行う場合は [Irodori-TTS](https://github.com/Aratako/Irodori-TTS)、`uv`、対応する GPU が必要です。`IRODORI_TTS_DIR` の既定はリポジトリ直下の `Irodori-TTS` です。別の場所に導入した場合は `export IRODORI_TTS_DIR=/path/to/Irodori-TTS` を設定してください。ディレクトリがなければ文生成と読み変換で正常終了し、tar は作られません。
+
+5 件の合成は動作確認用です。5 件がすべて別のグループなら、分割は train 4、valid 0、test 1 になります（句読点や空白だけが違う文は同じグループです）。学習には十分な件数を用意し、バンドル作成時の各 split の件数を確認してください。デモの保存先は `work/example/example_bundle.tar` です。合成は途中再開を有効にしているため、入力・設定・件数を変える場合は新しい `WORK_DIR` を指定してください。
 
 ### ② Google Colab での学習〜CTranslate2 変換
 ※以下は stage1 に近い設定ですが、同じではありません。stage1 では、学習データの 15% を実音声の FLEURS とし、合成音声も 2,000 件追加しています。stage1 の学習と stage2（Encoder 上位層の LoRA）に使ったコードは、このリポジトリにはまだ含めていません。なお、評価表の「新パイプライン」は `--lora-r 8 --target-modules q_proj v_proj --real-speech-ratio 0.25` 相当の設定です。
 
-`colab_runner.ipynb` を Colab（L4 / A100 / T4）で実行するか、CLI で以下のコマンドを実行します。
+Colab（L4 / A100 / T4）では、Drive の `MyDrive/ba_asr/code/` に `scripts/` と `requirements.txt`、`MyDrive/ba_asr/` に学習用の `colab_bundle.tar` を置き、`colab_runner.ipynb` を実行します。データや条件を変える際は `RUN_NAME` も変更してください。
+
+CLI では tar を `/content/dataset` に展開し、直下に `audio/` と `manifests/` がある状態から始めます。実音声の自動取得は外部のデータセットスクリプトの実行を許可する場合があります。取得を行わない場合は `--real-speech-ratio 0` にするか、手元の `--real-speech-jsonl` と `--real-speech-audio-root` を指定できます。実際の取得元と件数は出力先の `run_config.json` で確認できます。
 ```bash
 # Decoder の 6 種の線形層 (r=16) + fast_quiet 拡張 + 実音声 12% ミックス
 python3 scripts/train_colab_lora.py \
@@ -174,7 +181,8 @@ python3 scripts/train_colab_lora.py \
   --aug-profile fast_quiet \
   --real-speech-ratio 0.12
 
-# LoRA マージ & CTranslate2 (int8_float16) 変換 + faster-whisper 検証
+# LoRA マージ & CTranslate2 変換。変換先には新しいディレクトリ名を指定する。
+# --smoke-test-manifest 等がない場合の動作確認には 1.5 秒の無音を使う。
 python3 scripts/merge_and_convert_ct2.py \
   --base-model openai/whisper-large-v3 \
   --adapter-dir outputs/whisper_large_v3_dec6_r16_fq_real12 \
@@ -183,6 +191,8 @@ python3 scripts/merge_and_convert_ct2.py \
 ```
 
 ### ③ ローカル 8GB GPU での推論評価・統計検定
+音声・正解ラベル・学習済みモデルは配布していません。自分で用意した評価用音声を `data/eval_recordings/` に置き、変換済みモデルを下記の場所に配置します。公開例の辞書を使った値は冒頭の表とは比較できません。
+
 ```bash
 # Base vs CT2 LoRA の逐次推論（VRAM節約のため1モデルずつロード→解放）
 python3 scripts/eval_real_ct2.py \
@@ -190,14 +200,21 @@ python3 scripts/eval_real_ct2.py \
   --lora-model models/whisper_lora_ct2_int8_float16 \
   --recordings-dir data/eval_recordings \
   --terms-json examples/terms/example_terms.json \
-  --compute-type int8_float16
+  --compute-type int8_float16 --run-name demo
 
-# 正解ラベル付きデータでのタグ別CER・最長一致用語評価・10,000回ブートストラップ検定
+# data/eval_labels.csv に filename,ref,tag の列を用意する。
+# 正解が未設定なら outputs/eval_reports/demo_labels_template.csv を別名でコピーし、
+# ref を埋めて tag 列を追加する。複数タグは CSV 内で "fast,quiet" のように囲む。
+# 正解のない行は比較から外れる。認識結果は直前の推論の JSON から読み込む。
 python3 scripts/eval_labeled_compare.py \
   --labels data/eval_labels.csv \
+  --summary-a outputs/eval_reports/demo_summary.json --field-a base --name-a Base \
+  --summary-b outputs/eval_reports/demo_summary.json --field-b lora --name-b LoRA \
   --terms-json examples/terms/example_terms.json \
   --replacements configs/norm_replacements.json
 ```
+
+推論直後の簡易集計では空白と一部の句読点を除き、用語は発話ごとに同一語をまとめ、認識文に含まれるかで判定します。後段の比較では NFKC・小文字化・記号除去・置換表を適用し、用語は最長一致で延べ回数を数えます。このため、同じ出力でも両者の CER や用語再現率が異なることがあります。`--hotwords` と `--initial-prompt` は両モデルに適用されます。条件を変えるときは `--run-name` も変えてください。
 
 ---
 
@@ -216,7 +233,7 @@ python3 scripts/eval_labeled_compare.py \
 
 ## 7. データ公開方針・ライセンス
 
-本リポジトリには以下を**一切含めません**（`.gitignore` で除外しています）。
+本リポジトリには以下を**一切含めません**。`.gitignore` には標準の保存先や出力名を登録しています。独自のファイル名や保存先は自動で除外できないため、公開前に内容を確認してください。評価の JSON、CSV、Markdown は発話別の本文を含み得ます。推論条件にはプロンプトや用語リストも残るため、集計値だけを別に取り出して公開してください。
 - 実録音音声・ボイスチャットログ・合成済み音声ファイル（`.wav`, `.flac` 等）
 - 実録音の書き起こし本文・発話単位の出力（`reports/` は集計統計のみ）
 - 学習済み LoRA 重み・Whisper モデル重み・CTranslate2 バイナリ
