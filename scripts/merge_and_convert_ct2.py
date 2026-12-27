@@ -115,14 +115,17 @@ def run_ct2_converter(
     output_dir: Path,
     quantization: str,
     copy_files: list[str],
-    force: bool = True,
 ) -> None:
     print("\n=== [2/3] Converting merged model to CTranslate2 ===")
+    if output_dir.exists():
+        raise FileExistsError(f"Choose a new CT2 output directory: {output_dir}")
     converter_bin = shutil.which("ct2-transformers-converter")
     if converter_bin is None:
         # 同じ Python 環境の bin/ 配下も探す
         cand = Path(sys.executable).parent / "ct2-transformers-converter"
-        if cand.exists():
+        if not cand.is_file():
+            cand = cand.with_suffix(".exe")
+        if cand.is_file():
             converter_bin = str(cand)
         else:
             raise FileNotFoundError(
@@ -130,12 +133,9 @@ def run_ct2_converter(
                 "Install ctranslate2 via `pip install ctranslate2`."
             )
 
-    existing_copy_files: list[str] = []
     for fname in copy_files:
-        if (merged_dir / fname).exists():
-            existing_copy_files.append(fname)
-        else:
-            print(f"[WARN] requested copy_file not found in merged_dir, skipping: {fname}")
+        if not (merged_dir / fname).is_file():
+            raise FileNotFoundError(f"Requested copy file missing: {merged_dir / fname}")
 
     cmd = [
         converter_bin,
@@ -143,10 +143,8 @@ def run_ct2_converter(
         "--output_dir", str(output_dir),
         "--quantization", quantization,
     ]
-    if existing_copy_files:
-        cmd.extend(["--copy_files", *existing_copy_files])
-    if force:
-        cmd.append("--force")
+    if copy_files:
+        cmd.extend(["--copy_files", *copy_files])
 
     print("running:", " ".join(cmd))
     t0 = time.perf_counter()
@@ -158,7 +156,7 @@ def run_ct2_converter(
     for required in ("model.bin", "config.json"):
         if not (output_dir / required).exists():
             raise RuntimeError(f"Expected CT2 artifact missing: {output_dir / required}")
-    for fname in existing_copy_files:
+    for fname in copy_files:
         if not (output_dir / fname).exists():
             raise RuntimeError(f"Copied file missing in CT2 output: {output_dir / fname}")
 
@@ -330,7 +328,8 @@ def main() -> None:
     parser.add_argument("--language", default="Japanese")
     parser.add_argument("--language-code", default="ja")
     parser.add_argument("--task", default="transcribe")
-    parser.add_argument("--no-force", action="store_true")
+    # Kept for older invocations. CT2 --force recursively deletes the output directory.
+    parser.add_argument("--no-force", action="store_true", help=argparse.SUPPRESS)
 
     # Smoke test options
     parser.add_argument("--skip-smoke-test", action="store_true")
@@ -346,6 +345,14 @@ def main() -> None:
 
     if not args.adapter_dir.exists():
         raise FileNotFoundError(f"Adapter directory not found: {args.adapter_dir}")
+    if args.output_dir.exists():
+        raise FileExistsError(f"Choose a new CT2 output directory: {args.output_dir}")
+    if args.merged_dir is not None:
+        merged_path, output_path = args.merged_dir.resolve(), args.output_dir.resolve()
+        if output_path == merged_path or output_path in merged_path.parents:
+            parser.error("--merged-dir must be outside --output-dir")
+        if args.merged_dir.exists() and any(args.merged_dir.iterdir()):
+            raise FileExistsError(f"Choose an empty merged model directory: {args.merged_dir}")
 
     temp_merged_ctx = None
     if args.merged_dir is None:
@@ -369,7 +376,6 @@ def main() -> None:
             output_dir=args.output_dir,
             quantization=args.quantization,
             copy_files=args.copy_files,
-            force=not args.no_force,
         )
     finally:
         if temp_merged_ctx is not None:
