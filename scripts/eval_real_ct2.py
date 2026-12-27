@@ -35,7 +35,7 @@ Usage (プロジェクトルート から実行):
     # manifest JSONL (test.jsonl 等) を評価
     python scripts/eval_real_ct2.py \
       --lora-model models/my_ct2_int8_float16 \
-      --manifest work/example/manifests/test.jsonl
+      --manifest /content/dataset/manifests/test.jsonl --audio-root /content/dataset
 """
 from __future__ import annotations
 
@@ -202,22 +202,21 @@ def get_audio_duration(path: Path) -> float:
         return float(librosa.get_duration(path=str(path)))
 
 
-def _load_labels_map(labels_path: Path) -> dict[str, dict[str, Any]]:
+def _load_labels_map(labels_path: Path) -> dict[str, dict[str, Any] | None]:
     """
     CSV / TSV / JSONL から {key: {"ref": ..., "used_terms": ...}} マップを構築。
     key はファイル名(例: rec_0001.wav)、stem(拡張子なし)、id のいずれでも引けるように登録。
     """
-    labels: dict[str, dict[str, Any]] = {}
+    labels: dict[str, dict[str, Any] | None] = {}
 
     def _register(entry_keys: list[str], ref: str, used_terms: list[str] | None = None) -> None:
         ref = ref.strip()
         if not ref:
             return
         payload = {"ref": ref, "used_terms": used_terms or []}
-        for k in entry_keys:
-            k = k.strip()
+        for k in {key.strip() for key in entry_keys}:
             if k:
-                labels[k] = payload
+                labels[k] = payload if k not in labels else None
 
     suffix = labels_path.suffix.lower()
     if suffix == ".jsonl":
@@ -281,6 +280,8 @@ def load_eval_samples(
     if manifest_path is not None:
         with manifest_path.open("r", encoding="utf-8") as f:
             for idx, line in enumerate(f):
+                if max_samples is not None and len(samples) >= max_samples > 0:
+                    break
                 line = line.strip()
                 if not line:
                     continue
@@ -292,9 +293,8 @@ def load_eval_samples(
                     audio_path = audio_root / raw_audio
                 else:
                     audio_path = manifest_path.parent / raw_audio
-                if not audio_path.exists():
-                    print(f"[WARN] missing audio in manifest: {audio_path}")
-                    continue
+                if not audio_path.is_file():
+                    raise FileNotFoundError(f"Missing audio in manifest: {audio_path} (check --audio-root)")
                 samples.append({
                     "id": str(row.get("id") or audio_path.stem),
                     "filename": audio_path.name,
@@ -308,7 +308,7 @@ def load_eval_samples(
             raise FileNotFoundError(f"Recordings directory not found: {recordings_dir}")
 
         # 自動探索: --labels-file 優先、無ければ recordings_dir 内の labels.{jsonl,csv,tsv} / manifest.jsonl
-        labels_map: dict[str, dict[str, Any]] = {}
+        labels_map: dict[str, dict[str, Any] | None] = {}
         if labels_file is not None:
             if not labels_file.exists():
                 raise FileNotFoundError(f"Labels file not found: {labels_file}")
@@ -331,11 +331,13 @@ def load_eval_samples(
             used_terms: list[str] = []
 
             # 1) labels_map lookup
-            hit = (
-                labels_map.get(audio_path.name)
-                or labels_map.get(audio_path.stem)
-                or labels_map.get(str(audio_path))
-            )
+            hit = None
+            for key in (str(audio_path), audio_path.name, audio_path.stem):
+                if key in labels_map:
+                    hit = labels_map[key]
+                    if hit is None:
+                        raise ValueError(f"Ambiguous reference key {key!r} for {audio_path}")
+                    break
             if hit:
                 ref = hit["ref"]
                 used_terms = list(hit.get("used_terms", []))
@@ -503,7 +505,7 @@ def evaluate_predictions(
 
     diff_count = 0
 
-    for sample, bp, lp in zip(samples, base_preds, lora_preds):
+    for sample, bp, lp in zip(samples, base_preds, lora_preds, strict=True):
         dur = float(sample["duration"])
         total_audio_sec += dur
         total_base_sec += bp["elapsed_sec"]
@@ -858,9 +860,12 @@ def print_console_summary(config: dict[str, Any], summary: dict[str, Any]) -> No
             "(no reference labels for recall)"
         )
 
+    def fmt_rtf(value: float | None) -> str:
+        return "N/A" if value is None else f"{value:.4f}"
+
     print(
-        f"Inference & RTF  : Base={spd['base_infer_sec']:.2f}s (RTF={spd['base_rtf']:.4f}) | "
-        f"LoRA={spd['lora_infer_sec']:.2f}s (RTF={spd['lora_rtf']:.4f})"
+        f"Inference & RTF  : Base={spd['base_infer_sec']:.2f}s (RTF={fmt_rtf(spd['base_rtf'])}) | "
+        f"LoRA={spd['lora_infer_sec']:.2f}s (RTF={fmt_rtf(spd['lora_rtf'])})"
     )
     print("=" * 64)
 
@@ -950,6 +955,9 @@ def main() -> None:
     parser.add_argument("--max-samples", type=int, default=None)
 
     args = parser.parse_args()
+    if args.manifest is not None and args.labels_file is not None:
+        parser.error("--labels-file cannot be combined with --manifest. "
+                     "Put the reference in the manifest 'text', or use eval_labeled_compare.py --labels.")
 
     # 相対パスフォールバック（プロジェクトルート外から呼ばれた場合でも解決できるように）
     def _resolve_read_path(p: Path | None) -> Path | None:
@@ -1033,6 +1041,10 @@ def main() -> None:
         "beam_size": args.beam_size,
         "repetition_penalty": args.repetition_penalty,
         "vad_filter": args.vad_filter,
+        "hotwords": args.hotwords,
+        "initial_prompt": args.initial_prompt,
+        "exclude_categories": args.exclude_categories,
+        "max_samples": args.max_samples,
         "base_load_sec": round(base_load_sec, 3),
         "lora_load_sec": round(lora_load_sec, 3),
     }
@@ -1059,8 +1071,13 @@ def main() -> None:
 
     if summary["labeled_samples"] < summary["total_samples"]:
         tpl_csv_path = out_dir / f"{run_name}_labels_template.csv"
-        write_label_template_csv(tpl_csv_path, rows)
-        print(f"  label template: {tpl_csv_path}  (fill 'ref' column and re-run with --labels-file)")
+        if tpl_csv_path.exists():
+            # 記入済みの正解を空欄で上書きしない。
+            print(f"  label template: kept existing {tpl_csv_path}  (use another --run-name for a new one)")
+        else:
+            write_label_template_csv(tpl_csv_path, rows)
+            usage = "eval_labeled_compare.py --labels" if manifest_path else "--labels-file"
+            print(f"  label template: {tpl_csv_path}  (fill 'ref' column and use with {usage})")
 
 
 if __name__ == "__main__":

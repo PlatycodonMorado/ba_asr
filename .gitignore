@@ -61,6 +61,11 @@ wandb/
 
 # Logs & temporary files
 *.log
+# Per-utterance transcripts from eval_real_ct2.py, including custom output directories
+*_summary.json
+*_labels_template.csv
+*_diff.csv
+*_diff.md
 trash/
 scripts/trash/
 
