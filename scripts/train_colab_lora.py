@@ -27,6 +27,7 @@ Usage (Colab 例):
 from __future__ import annotations
 
 import argparse
+import hashlib
 import inspect
 import json
 import os
@@ -41,10 +42,10 @@ import torch
 from peft import LoraConfig, get_peft_model
 from torch.utils.data import Dataset as TorchDataset
 from transformers import (
-    Seq2SeqTrainer,
     Seq2SeqTrainingArguments,
     WhisperForConditionalGeneration,
     WhisperProcessor,
+    set_seed,
 )
 from transformers.trainer_utils import get_last_checkpoint
 
@@ -177,7 +178,7 @@ def build_train_augmenter(
             max_tail_gain_db=-10.0,
             p=_p(0.55),
         ),
-        # 4) 軽めの全体ゲイン変動（Whisper内部正規化で相殺されるため控えめ）
+        # 4) 軽めの全体ゲイン変動（対数メル特徴量にも振幅の影響が残る）
         Gain(
             min_gain_db=-8.0,
             max_gain_db=3.0,
@@ -274,16 +275,24 @@ def prepare_hf_real_speech_cache(
     ストリーミング取得してローカル 16kHz FLAC + manifest.jsonl へキャッシュする。
     DataLoader のマルチワーカー読み込みを高速・安定化させる目的。
     """
+    if target_count <= 0:
+        return []
     cache_dir.mkdir(parents=True, exist_ok=True)
     meta_path = cache_dir / "cache_meta.json"
     manifest_path = cache_dir / "manifest.jsonl"
     audio_dir = cache_dir / "audio"
-    audio_dir.mkdir(parents=True, exist_ok=True)
 
+    buffer_size = min(2000, max(200, target_count))
     expected_meta = {
         "dataset_name": dataset_name,
         "dataset_config": dataset_config,
         "split": split,
+        "seed": seed,
+        "buffer_size": buffer_size,
+        "audio_col": audio_col,
+        "text_col": text_col,
+        "min_sec": min_sec,
+        "max_sec": max_sec,
     }
 
     existing_rows: list[dict[str, Any]] = []
@@ -292,6 +301,8 @@ def prepare_hf_real_speech_cache(
             saved_meta = json.loads(meta_path.read_text(encoding="utf-8"))
             if saved_meta == expected_meta:
                 existing_rows = load_jsonl(manifest_path)
+                if any(not Path(r["audio"]).is_file() for r in existing_rows):
+                    existing_rows = []
                 if len(existing_rows) >= target_count:
                     print(
                         f"[real speech] reusing cached {target_count}/{len(existing_rows)} "
@@ -332,7 +343,7 @@ def prepare_hf_real_speech_cache(
 
     # streaming shuffle で先頭偏りを抑える
     if hasattr(ds, "shuffle"):
-        ds = ds.shuffle(seed=seed, buffer_size=min(2000, max(200, target_count)))
+        ds = ds.shuffle(seed=seed, buffer_size=buffer_size)
 
     detected_audio_col = audio_col
     detected_text_col = text_col
@@ -347,11 +358,15 @@ def prepare_hf_real_speech_cache(
     seen_texts = {r["text"] for r in rows}
     idx = len(rows)
 
-    with manifest_path.open("a" if existing_rows else "w", encoding="utf-8") as fout:
+    # 条件が変わった場合は別の場所に取得し、終わるまで以前の一覧と音声を残す。
+    out_manifest = manifest_path
+    if not existing_rows and manifest_path.exists():
+        key = hashlib.sha256(json.dumps(expected_meta, sort_keys=True).encode()).hexdigest()[:12]
+        audio_dir = cache_dir / f"audio_{key}"
+        out_manifest = audio_dir / "manifest.jsonl"
+    audio_dir.mkdir(exist_ok=True)
+    with out_manifest.open("a" if existing_rows else "w", encoding="utf-8") as fout:
         for sample in ds:
-            if len(rows) >= target_count:
-                break
-
             if detected_text_col is None:
                 for cand in ("transcription", "sentence", "text", "raw_transcription"):
                     if cand in sample:
@@ -374,7 +389,10 @@ def prepare_hf_real_speech_cache(
                         "Specify --real-speech-audio-col."
                     )
 
-            text = str(sample.get(detected_text_col, "")).strip()
+            raw_text = sample.get(detected_text_col)
+            if not isinstance(raw_text, str):
+                continue
+            text = raw_text.strip()
             if not text or text in seen_texts:
                 continue
 
@@ -410,7 +428,13 @@ def prepare_hf_real_speech_cache(
 
             if idx % 250 == 0 or len(rows) == target_count:
                 print(f"  [real speech] cached {len(rows)}/{target_count}")
+            if len(rows) >= target_count:
+                break
 
+    if out_manifest != manifest_path:
+        # 途中で止まっても、新しい一覧を以前の条件で再利用させない。
+        meta_path.unlink(missing_ok=True)
+        out_manifest.replace(manifest_path)
     meta_path.write_text(json.dumps(expected_meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
     if len(rows) < target_count:
@@ -425,33 +449,44 @@ def prepare_hf_real_speech_cache(
 def build_mixed_train_rows(
     domain_rows: list[dict[str, Any]],
     args: argparse.Namespace,
-) -> tuple[list[dict[str, Any]], dict[str, int]]:
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     ratio = float(args.real_speech_ratio)
-    if ratio <= 0.0:
-        return domain_rows, {"domain": len(domain_rows), "real": 0}
-    if ratio >= 1.0:
-        raise ValueError("--real-speech-ratio must be strictly less than 1.0")
+    if not 0.0 <= ratio < 1.0:
+        raise ValueError("--real-speech-ratio must be in [0, 1)")
+    if not domain_rows:
+        raise ValueError("Empty domain training set")
+    if ratio == 0.0:
+        return domain_rows, {"domain": len(domain_rows), "real": 0, "real_source": None}
 
     target_real = max(1, int(round(len(domain_rows) * (ratio / (1.0 - ratio)))))
 
     if args.real_speech_jsonl:
-        real_root = Path(args.real_speech_audio_root) if args.real_speech_audio_root else None
+        # 専用ルートを指定した場合、Dataset 側で --audio-root を重ねない。
+        real_root = Path(args.real_speech_audio_root).resolve() if args.real_speech_audio_root else None
         raw_real = load_jsonl(args.real_speech_jsonl)
+        if not raw_real:
+            raise ValueError(f"Empty real speech manifest: {args.real_speech_jsonl}")
+        real_source = {"jsonl": str(args.real_speech_jsonl)}
         rng = random.Random(args.seed)
         rng.shuffle(raw_real)
         real_rows = []
         for r in raw_real[:target_real]:
             copied = dict(r)
+            if not isinstance(r.get("audio"), str) or not r["audio"].strip():
+                raise ValueError(f"Missing audio path in {args.real_speech_jsonl}")
             copied["audio"] = resolve_audio_path(r["audio"], real_root)
             copied.setdefault("source", "real:local_jsonl")
             real_rows.append(copied)
         print(f"[real speech] loaded {len(real_rows)} samples from {args.real_speech_jsonl}")
     else:
+        real_source = {
+            "dataset_name": args.real_speech_dataset,
+            "dataset_config": args.real_speech_config or None,
+            "split": args.real_speech_split,
+        }
         try:
             real_rows = prepare_hf_real_speech_cache(
-                dataset_name=args.real_speech_dataset,
-                dataset_config=args.real_speech_config or None,
-                split=args.real_speech_split,
+                **real_source,
                 target_count=target_real,
                 cache_dir=Path(args.real_speech_cache_dir),
                 audio_col=args.real_speech_audio_col,
@@ -469,16 +504,21 @@ def build_mixed_train_rows(
                 f"(config={args.real_speech_fallback_config}, split={args.real_speech_fallback_split})"
             )
             fb_cache = Path(args.real_speech_cache_dir) / "fallback"
+            real_source = {
+                "dataset_name": args.real_speech_fallback_dataset,
+                "dataset_config": args.real_speech_fallback_config or None,
+                "split": args.real_speech_fallback_split,
+            }
             real_rows = prepare_hf_real_speech_cache(
-                dataset_name=args.real_speech_fallback_dataset,
-                dataset_config=args.real_speech_fallback_config or None,
-                split=args.real_speech_fallback_split,
+                **real_source,
                 target_count=target_real,
                 cache_dir=fb_cache,
                 audio_col=None,
                 text_col=None,
                 seed=args.seed,
             )
+            if not real_rows:
+                raise RuntimeError("Fallback real speech dataset returned 0 valid samples.")
 
     mixed = list(domain_rows) + list(real_rows)
     random.Random(args.seed).shuffle(mixed)
@@ -487,7 +527,7 @@ def build_mixed_train_rows(
         f"[mix] domain={len(domain_rows)}, real={len(real_rows)}, "
         f"total={len(mixed)} (real ratio={actual_ratio:.1%})"
     )
-    return mixed, {"domain": len(domain_rows), "real": len(real_rows)}
+    return mixed, {"domain": len(domain_rows), "real": len(real_rows), "real_source": real_source}
 
 
 # ============================================================
@@ -511,44 +551,75 @@ class WhisperColabDataset(TorchDataset):
         self.augmenter = augmenter if is_train else None
         self.max_label_length = max_label_length
 
-        for i, row in enumerate(rows[:5]):
-            if "audio" not in row or "text" not in row:
-                raise ValueError(f"Row {i} must contain 'audio' and 'text' keys")
+        if not rows:
+            raise ValueError("Empty training or validation set")
+        for i, row in enumerate(rows):
+            if not isinstance(row, dict) or any(
+                not isinstance(row.get(key), str) or not row[key].strip() for key in ("audio", "text")
+            ):
+                raise ValueError(f"Row {i} must contain non-empty 'audio' and 'text' strings")
 
     def __len__(self) -> int:
         return len(self.rows)
+
+    def _tokenize(self, row: dict[str, Any], audio_path: str) -> list[int]:
+        labels = self.processor.tokenizer(row["text"].strip(), truncation=False).input_ids
+        # 先頭の開始トークンは collator が外すため、上限に数えない。
+        if len(labels) - 1 > self.max_label_length:
+            raise ValueError(
+                f"Too many label tokens ({len(labels) - 1} > {self.max_label_length}): {audio_path}"
+            )
+        return labels
+
+    def check_lengths(self) -> None:
+        """学習の途中で止まらないよう、音声のヘッダと教師文の長さを先に全件調べる。"""
+        extractor = self.processor.feature_extractor
+        for row in self.rows:
+            audio_path = resolve_audio_path(row["audio"], self.audio_root)
+            try:
+                info = sf.info(audio_path)
+            except Exception as e:
+                raise ValueError(f"Could not read audio: {audio_path}") from e
+            if not 0 < info.frames * extractor.sampling_rate <= extractor.n_samples * info.samplerate:
+                raise ValueError(f"Invalid audio length {info.duration:.3f}s: {audio_path}")
+            self._tokenize(row, audio_path)
 
     def __getitem__(self, idx: int) -> dict[str, Any]:
         row = self.rows[idx]
         audio_path = resolve_audio_path(row["audio"], self.audio_root)
         audio = load_audio_16k(audio_path)
 
-        if self.augmenter is not None and len(audio) > 0:
-            augmented = self.augmenter(samples=audio, sample_rate=16000)
-            audio = np.clip(np.asarray(augmented, dtype=np.float32), -1.0, 1.0)
+        # Whisper の窓からはみ出すと、語尾の音声が欠けたまま全文を学習してしまう。
+        max_samples = self.processor.feature_extractor.n_samples
+        if not 0 < len(audio) <= max_samples:
+            raise ValueError(f"Invalid audio length {len(audio)} (limit {max_samples}): {audio_path}")
+        if self.augmenter is not None:
+            augmented = self.augmenter(samples=audio.copy(), sample_rate=16000)
+            if 0 < len(augmented) <= max_samples:
+                audio = np.clip(np.asarray(augmented, dtype=np.float32), -1.0, 1.0)
 
-        # Whisper feature_extractor は 30 秒窓にパディング/トリムする
+        # Whisper feature_extractor は 30 秒窓にパディングする
         input_features = self.processor.feature_extractor(
             audio,
             sampling_rate=16000,
         ).input_features[0]
 
-        text = str(row["text"]).strip()
-        labels = self.processor.tokenizer(
-            text,
-            truncation=True,
-            max_length=self.max_label_length,
-        ).input_ids
-
         return {
             "input_features": input_features,
-            "labels": labels,
+            "labels": self._tokenize(row, audio_path),
         }
 
 
 # ============================================================
 # Model / Encoder Freeze / Decoder-Only LoRA
 # ============================================================
+
+def _supports_native_bf16() -> bool:
+    supports = torch.cuda.is_bf16_supported
+    if "including_emulation" in inspect.signature(supports).parameters:
+        return supports(including_emulation=False)
+    return supports()
+
 
 def resolve_dtype_mode(requested: str) -> tuple[str, torch.dtype, bool, bool]:
     """
@@ -557,7 +628,7 @@ def resolve_dtype_mode(requested: str) -> tuple[str, torch.dtype, bool, bool]:
     """
     if requested == "auto":
         if torch.cuda.is_available():
-            if torch.cuda.is_bf16_supported():
+            if _supports_native_bf16():
                 requested = "bf16"
             else:
                 requested = "fp16"
@@ -780,7 +851,7 @@ def print_cuda_info() -> None:
         props = torch.cuda.get_device_properties(0)
         print("device         :", props.name)
         print("vram (GB)      :", round(props.total_memory / (1024**3), 2))
-        print("bf16 supported :", torch.cuda.is_bf16_supported())
+        print("native bf16    :", _supports_native_bf16())
 
 
 # ============================================================
@@ -891,7 +962,8 @@ def main() -> None:
         default=None,
         help="Optional local JSONL of real Japanese speech instead of downloading from HF.",
     )
-    parser.add_argument("--real-speech-audio-root", default=None)
+    parser.add_argument("--real-speech-audio-root", default=None,
+                        help="Root for --real-speech-jsonl audio. Relative to the current directory, not --audio-root.")
     parser.add_argument(
         "--dry-run-lora",
         action="store_true",
@@ -930,6 +1002,8 @@ def main() -> None:
     parser.add_argument("--report-to", default="none")
 
     args = parser.parse_args()
+    # Trainer の初期化より先に LoRA の乱数重みが作られる。
+    set_seed(args.seed)
 
     os.makedirs(args.output_dir, exist_ok=True)
     print_cuda_info()
@@ -942,6 +1016,9 @@ def main() -> None:
         _, lora_info = load_and_prepare_model(args, load_dtype, use_fp16)
         print("dry-run summary:", json.dumps(lora_info, ensure_ascii=False, indent=2))
         return
+
+    # LoRA の検証だけなら Trainer とそのデータセット依存は不要。
+    from transformers import Seq2SeqTrainer
 
     print("\n=== Processor ===")
     processor = WhisperProcessor.from_pretrained(
@@ -961,6 +1038,18 @@ def main() -> None:
         valid_rows = valid_rows[: args.max_valid_samples]
 
     train_rows, mix_counts = build_mixed_train_rows(domain_train_rows, args)
+
+    resume_ckpt = resolve_resume_checkpoint(args.resume_from_checkpoint, args.output_dir)
+    run_config_path = Path(args.output_dir) / "run_config.json"
+    if resume_ckpt and run_config_path.is_file():
+        previous = json.loads(run_config_path.read_text(encoding="utf-8"))
+        if "real_speech_source" not in previous:
+            print("[resume WARN] the previous real speech source was not recorded and cannot be compared.")
+        elif previous["real_speech_source"] != mix_counts["real_source"]:
+            raise ValueError(
+                f"The real speech source changed from {previous['real_speech_source']} "
+                f"to {mix_counts['real_source']}. Use a new --output-dir, or restore the previous source."
+            )
 
     augmenter = None
     if not args.no_augment:
@@ -992,6 +1081,8 @@ def main() -> None:
     )
     print(f"train samples : {len(train_ds)} (domain={mix_counts['domain']}, real={mix_counts['real']})")
     print(f"valid samples : {len(valid_ds)} (clean domain validation)")
+    train_ds.check_lengths()
+    valid_ds.check_lengths()
 
     print("\n=== Model & Decoder-Only LoRA ===")
     model, lora_info = load_and_prepare_model(args, load_dtype, use_fp16)
@@ -1000,6 +1091,7 @@ def main() -> None:
     run_config = {
         "args": vars(args),
         "resolved_dtype": dtype_mode,
+        "real_speech_source": mix_counts["real_source"],
         "dataset_counts": {
             "train_total": len(train_ds),
             "train_domain": mix_counts["domain"],
@@ -1008,7 +1100,7 @@ def main() -> None:
         },
         "lora_info": lora_info,
     }
-    (Path(args.output_dir) / "run_config.json").write_text(
+    run_config_path.write_text(
         json.dumps(run_config, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
@@ -1035,7 +1127,6 @@ def main() -> None:
         trainer_kwargs["tokenizer"] = processor.feature_extractor
 
     trainer = Seq2SeqTrainer(**trainer_kwargs)
-    resume_ckpt = resolve_resume_checkpoint(args.resume_from_checkpoint, args.output_dir)
 
     print("\n=== Train ===")
     trainer.train(resume_from_checkpoint=resume_ckpt)
