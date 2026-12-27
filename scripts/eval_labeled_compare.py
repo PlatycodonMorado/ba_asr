@@ -248,19 +248,37 @@ def parse_tags(raw_tag: str | None) -> list[str]:
     return tags
 
 
-def load_summary_hyp_map(summary_path: Path, field: str) -> dict[str, str]:
+AUDIO_EXTENSIONS = {".wav", ".flac", ".mp3", ".m4a", ".ogg"}
+
+
+def _prediction(row: dict[str, Any], field: str) -> str:
+    # 認識結果が空文字なら全削除。列の欠落や null は評価不能。
+    if not isinstance(row.get(field), str):
+        raise ValueError(f"Missing or invalid prediction '{field}'. Check columns or --summary-a/--summary-b.")
+    return row[field].strip()
+
+
+def _audio_stem(value: str) -> str:
+    # ID の "z.2" を拡張子付きのファイル名と誤認しない。
+    p = Path(value)
+    return p.stem if p.suffix.lower() in AUDIO_EXTENSIONS else p.name
+
+
+def load_summary_hyp_map(summary_path: Path, field: str) -> dict[str, dict[str, dict[int, str]]]:
+    """完全な ID・パス・ファイル名 (exact) と拡張子なしの名前 (stem) から、行番号と予測を引く。"""
     data = json.loads(summary_path.read_text(encoding="utf-8"))
-    samples = data.get("samples", data) if isinstance(data, dict) else data
-    mapping: dict[str, str] = {}
-    for row in samples:
-        hyp = str(row.get(field, "")).strip()
+    samples = data.get("samples") if isinstance(data, dict) else data
+    if not isinstance(samples, list):
+        raise ValueError(f"Expected a list of samples in {summary_path}")
+    mapping: dict[str, dict[str, dict[int, str]]] = {"exact": {}, "stem": {}}
+    for i, row in enumerate(samples):
+        hyp = _prediction(row, field)
         for key_field in ("filename", "id", "audio"):
-            val = row.get(key_field)
+            val = str(row.get(key_field) or "")
             if val:
-                p = Path(str(val))
-                mapping[str(val)] = hyp
-                mapping[p.name] = hyp
-                mapping[p.stem] = hyp
+                for key in (val, Path(val).name):
+                    mapping["exact"].setdefault(key, {})[i] = hyp
+                mapping["stem"].setdefault(_audio_stem(val), {})[i] = hyp
     return mapping
 
 
@@ -275,11 +293,22 @@ def load_records(args: argparse.Namespace) -> list[dict[str, Any]]:
                 if not line:
                     continue
                 row = json.loads(line)
+                if args.col_ref not in row:
+                    raise ValueError(f"Missing reference column {args.col_ref!r} at line {idx}")
+                ref = str(row[args.col_ref] or "").strip()
+                if not ref:
+                    continue
+                # 列名を指定した場合、別の列の予測で代用しない。
+                col_a, col_b = args.col_hyp_a, args.col_hyp_b
+                if col_a == "hyp_prev" and col_a not in row:
+                    col_a = "hyp_a"
+                if col_b == "hyp_curr" and col_b not in row:
+                    col_b = "hyp_b"
                 records.append({
                     "id": str(row.get("id") or row.get("audio_id") or f"row_{idx:04d}"),
-                    "ref": str(row.get(args.col_ref) or row.get("ref") or "").strip(),
-                    "hyp_a": str(row.get(args.col_hyp_a) or row.get("hyp_a") or "").strip(),
-                    "hyp_b": str(row.get(args.col_hyp_b) or row.get("hyp_b") or "").strip(),
+                    "ref": ref,
+                    "hyp_a": _prediction(row, col_a),
+                    "hyp_b": _prediction(row, col_b),
                     "tags": parse_tags(row.get(args.col_tag) or row.get("tag")),
                 })
         return records
@@ -290,16 +319,21 @@ def load_records(args: argparse.Namespace) -> list[dict[str, Any]]:
     map_a = load_summary_hyp_map(args.summary_a, args.field_a) if args.summary_a else None
     map_b = load_summary_hyp_map(args.summary_b, args.field_b) if args.summary_b else None
 
-    def _lookup(hmap: dict[str, str] | None, row: dict[str, Any], fallback_col: str) -> str:
+    def _lookup(hmap: dict[str, dict[str, dict[int, str]]] | None, row: dict[str, Any], fallback_col: str) -> str:
         if hmap is None:
-            return str(row.get(fallback_col, "")).strip()
-        for kfield in (args.col_id, "audio_id", "filename", "id", "audio_path", "audio"):
-            val = row.get(kfield)
-            if val:
-                p = Path(str(val))
-                for cand in (str(val), p.name, p.stem):
-                    if cand in hmap:
-                        return hmap[cand]
+            return _prediction(row, fallback_col)
+        fields = (args.col_id, "audio_id", "filename", "id", "audio_path", "audio")
+        values = [str(row[k]) for k in dict.fromkeys(fields) if row.get(k)]
+        exact = [hmap["exact"].get(v) or hmap["exact"].get(Path(v).name) for v in values]
+        stems = [hmap["stem"].get(_audio_stem(v)) for v in values]
+        # 拡張子なしの照合は、完全な ID やファイル名で見つからない場合だけ使う。
+        for hits in (exact, stems):
+            hits = [h for h in hits if h]
+            if hits:
+                matched = set(hits[0]).intersection(*hits[1:])
+                if len(matched) != 1:
+                    raise ValueError(f"Ambiguous summary match for {values}. Use a unique filename or ID.")
+                return hits[0][matched.pop()]
         raise KeyError(f"Could not match row {row.get(args.col_id)!r} in summary JSON.")
 
     suffix = args.labels.suffix.lower()
@@ -679,6 +713,10 @@ def main() -> None:
     parser.add_argument("--output-json", type=Path, default=None, help="Optional path to save JSON report.")
 
     args = parser.parse_args()
+    if args.input and (args.labels or args.summary_a or args.summary_b):
+        parser.error("--input cannot be combined with --labels or --summary-a/--summary-b")
+    if args.n_boot <= 0:
+        parser.error("--n-boot must be positive")
 
     def _resolve_read(p: Path | None) -> Path | None:
         if p is None or p.exists():
@@ -693,7 +731,7 @@ def main() -> None:
     terms_path = _resolve_read(args.terms_json)
     repl_path = None if args.no_replacements else _resolve_read(args.replacements)
 
-    replacements = load_replacements(repl_path) if (repl_path and repl_path.exists()) else []
+    replacements = load_replacements(repl_path)
     print(f"[norm] NFKC + lower + strip(PSZC) | replacements={len(replacements)} rules")
 
     if terms_path is None or not terms_path.exists():
@@ -748,6 +786,8 @@ def main() -> None:
             "term_extra_b": tb["extra"],
         })
 
+    if not per_utt:
+        raise RuntimeError("No reference characters remain after normalization.")
     overall = summarize_slice(per_utt, n_boot=args.n_boot, seed=args.seed, run_boot=True)
 
     # タグ別集計（カンマ区切り複数タグをそれぞれ展開して集計 + 未付与があれば untagged）
