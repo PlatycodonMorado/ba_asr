@@ -29,7 +29,6 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import soundfile as sf
 
 # ============================================================
 # Text cleaning / normalization
@@ -118,11 +117,13 @@ def build_and_dedup_records(
     seed: int = 42,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     candidates: list[dict[str, Any]] = []
+    output_paths: set[Path] = set()
+    source_groups: dict[Path, str] = {}
     skipped_missing = 0
     skipped_empty = 0
 
     for item in metadata_rows:
-        item_id = str(item.get("id", "")).strip()
+        item_id = str(item["id"]).strip() if item.get("id") is not None else ""
         audio_file = item.get("audio_file")
         raw_text = item.get("text")
         used_emojis = item.get("used_emojis", [])
@@ -148,12 +149,23 @@ def build_and_dedup_records(
             skipped_empty += 1
             continue
 
+        # 変換先は全 split 共通で、並列変換も長さの照合も ID が一意である前提。
+        if item_id in {".", ".."} or re.search(r"[/\\:\x00]", item_id):
+            raise ValueError(f"Invalid audio id: {item_id!r}")
+        output_path = Path(f"audio/{item_id}.{audio_format}")
+        if output_path in output_paths:
+            raise ValueError(f"Duplicate audio id: {item_id!r}")
+        output_paths.add(output_path)
+        group_key = make_group_key(asr_text)
+        if source_groups.setdefault(src_audio.resolve(), group_key) != group_key:
+            raise ValueError(f"Same audio with conflicting labels: {src_audio}")
+
         candidates.append({
             "id": item_id,
             "src_audio": src_audio,
-            "audio": f"audio/{item_id}.{audio_format}",
+            "audio": output_path.as_posix(),
             "text": asr_text,
-            "group_key": make_group_key(asr_text),
+            "group_key": group_key,
             "raw_text": raw_text,
             "text_for_tts": item.get("text_for_tts"),
             "emotion": item.get("emotion"),
@@ -286,6 +298,8 @@ def convert_single_audio(
     audio_format: str,
 ) -> tuple[float, int]:
     """音声を 16kHz モノラル PCM_16 として書き出し、(duration_sec, file_bytes) を返す。"""
+    import soundfile as sf
+
     audio, sr = sf.read(str(src_path), always_2d=False)
     if audio.ndim == 2:
         audio = audio.mean(axis=1)

@@ -16,9 +16,9 @@ sentences_with_kana.jsonl から音声を合成。
 
 Usage:
     cd Irodori-TTS
-    uv run python ../scripts/synthesize.py --limit 20  # 試走
-    uv run python ../scripts/synthesize.py             # 本番
-    uv run python ../scripts/synthesize.py --resume    # 再開
+    uv run python ../scripts/synthesize_v3.py --limit 20  # 試走
+    uv run python ../scripts/synthesize_v3.py             # 本番
+    uv run python ../scripts/synthesize_v3.py --resume    # 再開
 """
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ import argparse
 import json
 import pathlib
 import random
+import re
 import sys
 import traceback
 
@@ -67,8 +68,10 @@ def build_runtime_key(checkpoint_path: str, args) -> RuntimeKey:
 # キャプション組み立て: 声質 × 感情
 # ------------------------------------------------------------------
 def load_styles(voice_path, emotion_path):
-    voices = json.load(open(voice_path))["voices"]
-    emotion_styles = json.load(open(emotion_path))["styles"]
+    with open(voice_path, encoding="utf-8") as f:
+        voices = json.load(f)["voices"]
+    with open(emotion_path, encoding="utf-8") as f:
+        emotion_styles = json.load(f)["styles"]
     return voices, emotion_styles
 
 
@@ -96,10 +99,16 @@ def assign_model(sentence, rng, args):
     return "v3_base" if use_v3 else "vd_v2"
 
 
-def synthesize_one(s, model_name, runtime, voices, emotion_styles, rng, args):
+def sample_settings(s, model_name, voices, emotion_styles, rng):
     seed = rng.randint(0, 2**31 - 1)
-    emotion = s.get("emotion", "neutral")
+    caption = None
+    if model_name != "v3_base":
+        caption = build_caption(s.get("emotion", "neutral"), voices, emotion_styles, rng)
+    return seed, caption
 
+
+def synthesize_one(s, model_name, runtime, voices, emotion_styles, rng, args):
+    seed, used_caption = sample_settings(s, model_name, voices, emotion_styles, rng)
     if model_name == "v3_base":
         request = SamplingRequest(
             text=s["text_for_tts"],
@@ -110,9 +119,7 @@ def synthesize_one(s, model_name, runtime, voices, emotion_styles, rng, args):
             seed=seed,
             trim_tail=True,
         )
-        used_caption = None
     else:
-        used_caption = build_caption(emotion, voices, emotion_styles, rng)
         request = SamplingRequest(
             text=s["text_for_tts"],
             caption=used_caption,
@@ -123,8 +130,7 @@ def synthesize_one(s, model_name, runtime, voices, emotion_styles, rng, args):
             trim_tail=True,
         )
 
-    result = runtime.synthesize(request, log_fn=None)
-    return result, used_caption
+    return runtime.synthesize(request, log_fn=None), used_caption
 
 
 def sort_metadata(metadata_path: pathlib.Path) -> None:
@@ -171,55 +177,83 @@ def main():
     (out_dir / "wavs").mkdir(parents=True, exist_ok=True)
     metadata_path = out_dir / "metadata.jsonl"
 
-    existing = set()
-    if args.resume and metadata_path.exists():
-        with open(metadata_path, encoding="utf-8") as f:
-            for line in f:
-                try:
-                    existing.add(json.loads(line)["id"])
-                except Exception:
-                    continue
-        print(f"[resume] {len(existing)} entries already done")
-
     sentences = []
     with open(args.input, encoding="utf-8") as f:
         for line in f:
             sentences.append(json.loads(line))
-    if args.limit:
+    if args.limit is not None:
         sentences = sentences[:args.limit]
         print(f"[limit] processing first {len(sentences)} sentences")
 
-    pending = [s for s in sentences if s["id"] not in existing]
-    print(f"[plan] {len(pending)} sentences to process")
+    if not sentences:
+        raise ValueError("No input sentences")
+    by_id = {}
+    output_paths = set()
+    for s in sentences:
+        key = s["id"]
+        if (not isinstance(key, str) or not key or key != key.strip()
+                or key in {".", ".."} or re.search(r"[/\\:\x00]", key)):
+            raise ValueError(f"Invalid audio id: {key!r}")
+        path = pathlib.Path(f"{key}.wav")
+        if path in output_paths:
+            raise ValueError(f"Duplicate audio id: {key!r}")
+        output_paths.add(path)
+        by_id[key] = s
 
-    assignments = {s["id"]: assign_model(s, rng, args) for s in pending}
-    v3_group = [s for s in pending if assignments[s["id"]] == "v3_base"]
-    vd_group = [s for s in pending if assignments[s["id"]] == "vd_v2"]
+    existing = set()
+    separator = ""
+    if args.resume and metadata_path.exists():
+        with open(metadata_path, encoding="utf-8") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                old = json.loads(line)
+                key = old["id"]
+                s = by_id.get(key)
+                if (key in existing or s is None
+                        or any(old.get(k) != s.get(k) for k in ("text", "text_for_tts", "emotion"))
+                        or any(old.get(k, []) != s.get(k, []) for k in ("used_terms", "used_emojis"))):
+                    raise ValueError(f"Inconsistent resume data for id={key}. Use a new output directory.")
+                if not (out_dir / old["audio_file"]).is_file():
+                    raise FileNotFoundError(f"Missing audio for id={key}. Use a new output directory.")
+                existing.add(key)
+                # 末尾の改行だけが欠けた記録に、次の行をつなげない。
+                separator = "" if line.endswith("\n") else "\n"
+        print(f"[resume] {len(existing)} entries already done")
+
+    print(f"[plan] {len(sentences) - len(existing)} sentences to process")
+    if len(sentences) == len(existing):
+        sort_metadata(metadata_path)
+        return
+
+    # 再開時も全件を同じ順序で抽選し、完了済みの文だけ合成を省く。
+    assignments = {s["id"]: assign_model(s, rng, args) for s in sentences}
+    v3_group = [s for s in sentences if assignments[s["id"]] == "v3_base"]
+    vd_group = [s for s in sentences if assignments[s["id"]] == "vd_v2"]
     print(f"[plan] v3_base: {len(v3_group)}, vd_v2: {len(vd_group)}")
 
-    print("[init] resolving checkpoints...")
-    v3_path = resolve_checkpoint(args.v3_repo)
-    vd_path = resolve_checkpoint(args.vd_repo)
-    v3_key = build_runtime_key(v3_path, args)
-    vd_key = build_runtime_key(vd_path, args)
-
-    if args.order == "v3_first":
-        groups = [("v3_base", v3_key, v3_group), ("vd_v2", vd_key, vd_group)]
-    else:
-        groups = [("vd_v2", vd_key, vd_group), ("v3_base", v3_key, v3_group)]
+    groups = [("v3_base", args.v3_repo, v3_group), ("vd_v2", args.vd_repo, vd_group)]
+    if args.order == "vd_first":
+        groups.reverse()
+    keys = {
+        model_name: build_runtime_key(resolve_checkpoint(repo), args)
+        for model_name, repo, group in groups if any(s["id"] not in existing for s in group)
+    }
 
     mode = "a" if args.resume and metadata_path.exists() else "w"
     n_done = 0
     n_fail = 0
 
     with open(metadata_path, mode, encoding="utf-8") as fout:
-        for model_name, key, group in groups:
-            if not group:
-                continue
-            print(f"\n[load] switching to {model_name} ({len(group)} sentences)")
-            runtime, _ = get_cached_runtime(key)
-
+        fout.write(separator)
+        for model_name, _, group in groups:
+            if model_name in keys:
+                print(f"\n[load] switching to {model_name}")
+                runtime, _ = get_cached_runtime(keys[model_name])
             for s in group:
+                if s["id"] in existing:
+                    sample_settings(s, model_name, voices, emotion_styles, rng)
+                    continue
                 wav_path = out_dir / "wavs" / f"{s['id']}.wav"
                 try:
                     result, used_caption = synthesize_one(
@@ -252,6 +286,8 @@ def main():
 
     sort_metadata(metadata_path)
     print(f"\n[done] generated={n_done} failed={n_fail}")
+    if n_fail:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
