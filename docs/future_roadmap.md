@@ -78,10 +78,10 @@
       │      → 入力と同スキーマの JSON (samples[].lora を補正済みに更新) を出力
       ▼
 [定量評価 / 議事録生成]
-  ├─ [検証] scripts/eval_labeled_compare.py (--summary-a 補正前 --summary-b 補正後)
+  ├─ [検証] scripts/eval_labeled_compare.py (--labels 正解CSV --summary-a 補正前 --name-a before --summary-b 補正後 --name-b after)
   │         → 既存の評価基盤（タグ別CER・最長一致用語・10,000回ブートストラップ検定）を無改修で流用可能
   └─ [本番] 議事録・タスク要約プロンプトへ投入
 ```
 
 - **`hotwords` の接続**：`scripts/eval_real_ct2.py` には `--hotwords` 引数が既に組み込まれているため、固定コア枠と動的メタ枠の文字列を生成するヘルパーをつなぐだけで、そのまま評価できます。
-- **後処理の接続と検証**：後処理スクリプトの出力を `eval_real_ct2.py` の `*_summary.json` と同一スキーマ（`samples[].lora`）に揃えることで、既存の `scripts/eval_labeled_compare.py` に改修なしでそのまま入力できます。これにより、「LLM 補正による CER・用語再現率の有意な改善と過剰置換の有無」を統計検定で検証してから、本番の議事録処理へ組み込めます。
+- **後処理の接続と検証**：後処理スクリプトの出力を `eval_real_ct2.py` の `*_summary.json` と同一スキーマ（`samples[].lora`）に揃えることで、既存の `scripts/eval_labeled_compare.py` に、正解ラベルの CSV と合わせて入力できます。両方の JSON で同じ音声に同じファイル名または ID を使います。これにより、「LLM 補正による CER・用語再現率の有意な改善と過剰置換の有無」を統計検定で検証してから、本番の議事録処理へ組み込めます。
