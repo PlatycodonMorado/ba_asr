@@ -10,7 +10,7 @@
 
 - **Base**: `openai/whisper-large-v3`（`large-v3`）です。
 - **前回モデル**: 全層LoRA、合成音声100%、データ拡張なし、ランダム分割の条件で学習した旧モデルの `checkpoint-200` を、同じ条件で CTranslate2 の `int8_float16` に変換したものです。
-- **今回モデル**: `whisper_large_v3_dec_lora_r8_real25_int8_float16` です。Encoder を完全に凍結し、Decoder 限定の LoRA（`q_proj` と `v_proj`、`r=8`）を適用しています。重複除去と Group Split、`audiomentations` と `SpecAugment`、ReazonSpeech 25% ミックスを用い、2 epoch 学習しています。
+- **今回モデル**: `whisper_large_v3_dec_lora_r8_real25_int8_float16` です。Encoder を完全に凍結し、Decoder 限定の LoRA（`q_proj` と `v_proj`、`r=8`）を適用しています。重複除去と Group Split、`audiomentations` と `SpecAugment`、実音声（FLEURS train 1,332 件、学習データの約 16%）のミックスを用い、2 epoch 学習しています。
 
 ## 1. 実録音 63 本（非公開、695.0秒）のサマリー
 
