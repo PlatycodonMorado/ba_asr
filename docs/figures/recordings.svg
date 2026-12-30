@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="243" viewBox="0 0 700 243" role="img" aria-labelledby="title" font-family="BIZ UDPGothic,Hiragino Sans,Noto Sans JP,Yu Gothic,sans-serif">
+<title id="title">評価に使う録音を63本から231本、464本へ増やした経緯</title>
+<rect width="700" height="243" fill="#fff"/>
+<text x="8.00" y="30.00" text-anchor="start" font-size="19" fill="#555" font-weight="400">実験</text>
+<text x="407.00" y="30.00" text-anchor="middle" font-size="19" fill="#555" font-weight="400">録音を集めた順</text>
+<text x="692.00" y="30.00" text-anchor="end" font-size="19" fill="#555" font-weight="400">合計</text>
+<line x1="8.00" y1="43.00" x2="692.00" y2="43.00" stroke="#191919" stroke-width="1"/>
+<text x="8.00" y="84.00" text-anchor="start" font-size="20" fill="#191919" font-weight="400">初期の比較</text>
+<text x="692.00" y="84.00" text-anchor="end" font-size="21" fill="#191919" font-weight="700">63本</text>
+<line x1="196.00" y1="77.00" x2="251.26" y2="77.00" stroke="#1757ac" stroke-width="34"/>
+<text x="223.63" y="84.00" text-anchor="middle" font-size="20" fill="#fff" font-weight="700">63</text>
+<text x="8.00" y="145.00" text-anchor="start" font-size="20" fill="#191919" font-weight="400">Whisper の比較</text>
+<text x="692.00" y="145.00" text-anchor="end" font-size="21" fill="#191919" font-weight="700">231本</text>
+<line x1="196.00" y1="138.00" x2="251.26" y2="138.00" stroke="#1757ac" stroke-width="34"/>
+<text x="223.63" y="145.00" text-anchor="middle" font-size="20" fill="#fff" font-weight="700">63</text>
+<line x1="252.26" y1="138.00" x2="401.28" y2="138.00" stroke="#54789e" stroke-width="34"/>
+<text x="326.77" y="145.00" text-anchor="middle" font-size="20" fill="#fff" font-weight="700">168</text>
+<text x="8.00" y="206.00" text-anchor="start" font-size="20" fill="#191919" font-weight="400">Cohere の24条件</text>
+<text x="692.00" y="206.00" text-anchor="end" font-size="21" fill="#191919" font-weight="700">464本</text>
+<line x1="196.00" y1="199.00" x2="251.26" y2="199.00" stroke="#1757ac" stroke-width="34"/>
+<text x="223.63" y="206.00" text-anchor="middle" font-size="20" fill="#fff" font-weight="700">63</text>
+<line x1="252.26" y1="199.00" x2="401.28" y2="199.00" stroke="#54789e" stroke-width="34"/>
+<text x="326.77" y="206.00" text-anchor="middle" font-size="20" fill="#fff" font-weight="700">168</text>
+<line x1="402.28" y1="199.00" x2="609.35" y2="199.00" stroke="#555" stroke-width="34"/>
+<text x="505.82" y="206.00" text-anchor="middle" font-size="20" fill="#fff" font-weight="700">233</text>
+<line x1="8.00" y1="231.00" x2="692.00" y2="231.00" stroke="#555" stroke-width="1"/>
+</svg>

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="478" viewBox="0 0 700 478" role="img" aria-labelledby="title" font-family="BIZ UDPGothic,Hiragino Sans,Noto Sans JP,Yu Gothic,sans-serif">
+<title id="title">用語の再現率と文字誤り率の比較</title>
+<rect width="700" height="478" fill="#fff"/>
+<text x="8.00" y="32.00" text-anchor="start" font-size="20" fill="#191919" font-weight="600">モデル</text>
+<text x="317.00" y="32.00" text-anchor="middle" font-size="21" fill="#191919" font-weight="650">用語の再現率</text>
+<text x="198.00" y="73.00" text-anchor="middle" font-size="18" fill="#555" font-weight="400">0</text>
+<line x1="198.00" y1="83.00" x2="198.00" y2="447.00" stroke="#555" stroke-width="1"/>
+<text x="269.00" y="73.00" text-anchor="middle" font-size="18" fill="#555" font-weight="400">50</text>
+<line x1="269.00" y1="83.00" x2="269.00" y2="447.00" stroke="#d6d6d6" stroke-width="1"/>
+<text x="340.00" y="73.00" text-anchor="middle" font-size="18" fill="#555" font-weight="400">100</text>
+<line x1="340.00" y1="83.00" x2="340.00" y2="447.00" stroke="#d6d6d6" stroke-width="1"/>
+<text x="569.00" y="32.00" text-anchor="middle" font-size="21" fill="#191919" font-weight="650">文字誤り率</text>
+<text x="450.00" y="73.00" text-anchor="middle" font-size="18" fill="#555" font-weight="400">0</text>
+<line x1="450.00" y1="83.00" x2="450.00" y2="447.00" stroke="#555" stroke-width="1"/>
+<text x="521.00" y="73.00" text-anchor="middle" font-size="18" fill="#555" font-weight="400">20</text>
+<line x1="521.00" y1="83.00" x2="521.00" y2="447.00" stroke="#d6d6d6" stroke-width="1"/>
+<text x="592.00" y="73.00" text-anchor="middle" font-size="18" fill="#555" font-weight="400">40</text>
+<line x1="592.00" y1="83.00" x2="592.00" y2="447.00" stroke="#d6d6d6" stroke-width="1"/>
+<line x1="8.00" y1="46.00" x2="692.00" y2="46.00" stroke="#191919" stroke-width="1"/>
+<text x="8.00" y="117.00" text-anchor="start" font-size="19" fill="#191919" font-weight="400">Whisper 学習前</text>
+<line x1="198.00" y1="110.00" x2="252.53" y2="110.00" stroke="#267be6" stroke-width="19"/>
+<text x="437.00" y="117.00" text-anchor="end" font-size="20" fill="#191919" font-weight="400">38.4%</text>
+<line x1="450.00" y1="110.00" x2="564.49" y2="110.00" stroke="#555" stroke-width="19"/>
+<text x="689.00" y="117.00" text-anchor="end" font-size="20" fill="#191919" font-weight="400">32.25%</text>
+<text x="8.00" y="169.00" text-anchor="start" font-size="19" fill="#191919" font-weight="400">12月28日版 加点</text>
+<line x1="198.00" y1="162.00" x2="302.51" y2="162.00" stroke="#267be6" stroke-width="19"/>
+<text x="437.00" y="169.00" text-anchor="end" font-size="20" fill="#191919" font-weight="400">73.6%</text>
+<line x1="450.00" y1="162.00" x2="521.92" y2="162.00" stroke="#555" stroke-width="19"/>
+<text x="689.00" y="169.00" text-anchor="end" font-size="20" fill="#191919" font-weight="400">20.26%</text>
+<text x="8.00" y="221.00" text-anchor="start" font-size="19" fill="#191919" font-weight="400">Cohere 学習前</text>
+<line x1="198.00" y1="214.00" x2="264.03" y2="214.00" stroke="#267be6" stroke-width="19"/>
+<text x="437.00" y="221.00" text-anchor="end" font-size="20" fill="#191919" font-weight="400">46.5%</text>
+<line x1="450.00" y1="214.00" x2="531.51" y2="214.00" stroke="#555" stroke-width="19"/>
+<text x="689.00" y="221.00" text-anchor="end" font-size="20" fill="#191919" font-weight="400">22.96%</text>
+<text x="8.00" y="273.00" text-anchor="start" font-size="19" fill="#191919" font-weight="400">条件10 加点なし</text>
+<line x1="198.00" y1="266.00" x2="303.08" y2="266.00" stroke="#267be6" stroke-width="19"/>
+<text x="437.00" y="273.00" text-anchor="end" font-size="20" fill="#191919" font-weight="400">74.0%</text>
+<line x1="450.00" y1="266.00" x2="491.93" y2="266.00" stroke="#555" stroke-width="19"/>
+<text x="689.00" y="273.00" text-anchor="end" font-size="20" fill="#191919" font-weight="400">11.81%</text>
+<text x="8.00" y="325.00" text-anchor="start" font-size="19" fill="#191919" font-weight="400">条件10 加点あり</text>
+<line x1="198.00" y1="318.00" x2="318.70" y2="318.00" stroke="#267be6" stroke-width="19"/>
+<text x="437.00" y="325.00" text-anchor="end" font-size="20" fill="#191919" font-weight="400">85.0%</text>
+<line x1="450.00" y1="318.00" x2="490.15" y2="318.00" stroke="#555" stroke-width="19"/>
+<text x="689.00" y="325.00" text-anchor="end" font-size="20" fill="#191919" font-weight="400">11.31%</text>
+<text x="8.00" y="377.00" text-anchor="start" font-size="19" fill="#191919" font-weight="400">条件19 加点あり</text>
+<line x1="198.00" y1="370.00" x2="319.84" y2="370.00" stroke="#267be6" stroke-width="19"/>
+<text x="437.00" y="377.00" text-anchor="end" font-size="20" fill="#191919" font-weight="400">85.8%</text>
+<line x1="450.00" y1="370.00" x2="490.90" y2="370.00" stroke="#555" stroke-width="19"/>
+<text x="689.00" y="377.00" text-anchor="end" font-size="20" fill="#191919" font-weight="400">11.52%</text>
+<text x="8.00" y="429.00" text-anchor="start" font-size="19" fill="#191919" font-weight="400">条件10 加工・加点</text>
+<line x1="198.00" y1="422.00" x2="320.83" y2="422.00" stroke="#267be6" stroke-width="19"/>
+<text x="437.00" y="429.00" text-anchor="end" font-size="20" fill="#191919" font-weight="400">86.5%</text>
+<line x1="450.00" y1="422.00" x2="488.30" y2="422.00" stroke="#555" stroke-width="19"/>
+<text x="689.00" y="429.00" text-anchor="end" font-size="20" fill="#191919" font-weight="400">10.79%</text>
+<line x1="8.00" y1="457.00" x2="692.00" y2="457.00" stroke="#555" stroke-width="1"/>
+</svg>

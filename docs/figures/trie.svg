@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="296" viewBox="0 0 700 296" font-family="BIZ UDPGothic,Hiragino Sans,Noto Sans JP,Yu Gothic,sans-serif" role="img" aria-labelledby="description">
+<title id="description">仮点は「星」で約1.67点、「星の」で約3.33点。「星の塔」なら5点が確定し、「星の光」なら0点に戻る。</title>
+<rect width="700" height="296" fill="#fff"/>
+<text x="121" y="33" fill="#555" font-size="20" font-weight="400" text-anchor="middle">1文字目</text>
+<text x="303" y="33" fill="#555" font-size="20" font-weight="400" text-anchor="middle">2文字目</text>
+<text x="557" y="33" fill="#555" font-size="20" font-weight="400" text-anchor="middle">3文字目</text>
+<path d="M20 49H680" fill="none" stroke="#555" stroke-width="1.5"/>
+<path d="M146 155H255 M354 155H385L458 96 M385 155L458 214" fill="none" stroke="#191919" stroke-width="2"/>
+<text x="121" y="163" fill="#191919" font-size="24" font-weight="700" text-anchor="middle">星</text>
+<text x="303" y="163" fill="#191919" font-size="24" font-weight="700" text-anchor="middle">星の</text>
+<text x="121" y="202" fill="#555" font-size="20" font-weight="400" text-anchor="middle">仮に1.67点</text>
+<text x="303" y="202" fill="#555" font-size="20" font-weight="400" text-anchor="middle">仮に3.33点</text>
+<text x="557" y="103" fill="#1757ac" font-size="24" font-weight="700" text-anchor="middle">星の塔</text>
+<text x="557" y="140" fill="#1757ac" font-size="21" font-weight="400" text-anchor="middle">5点を確定</text>
+<text x="557" y="221" fill="#aa470f" font-size="24" font-weight="700" text-anchor="middle">星の光</text>
+<text x="557" y="258" fill="#aa470f" font-size="21" font-weight="400" text-anchor="middle">仮点を取り消して0点</text>
+</svg>

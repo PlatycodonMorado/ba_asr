@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="245" viewBox="0 0 700 245" role="img" aria-labelledby="title" font-family="BIZ UDPGothic,Hiragino Sans,Noto Sans JP,Yu Gothic,sans-serif">
+<title id="title">用語1語あたりの32回の内訳</title>
+<rect width="700" height="245" fill="#fff"/>
+<text x="8.00" y="30.00" text-anchor="start" font-size="19" fill="#555" font-weight="400">話し方</text>
+<text x="147.00" y="30.00" text-anchor="start" font-size="19" fill="#555" font-weight="400">各語を読んだ回数</text>
+<text x="692.00" y="30.00" text-anchor="end" font-size="19" fill="#555" font-weight="400">計</text>
+<line x1="8.00" y1="42.00" x2="692.00" y2="42.00" stroke="#191919" stroke-width="1"/>
+<text x="8.00" y="77.00" text-anchor="start" font-size="20" fill="#191919" font-weight="400">通常</text>
+<circle cx="153" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="170" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="187" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="204" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="221" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="244" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="261" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="278" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="295" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="312" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="335" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="352" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="369" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="386" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="403" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="426" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="443" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="460" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="477" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="494" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="517" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="534" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="551" cy="70" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<text x="692.00" y="77.00" text-anchor="end" font-size="21" fill="#191919" font-weight="600">23回</text>
+<text x="8.00" y="122.00" text-anchor="start" font-size="20" fill="#191919" font-weight="400">早口</text>
+<circle cx="153" cy="115" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="170" cy="115" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="187" cy="115" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="204" cy="115" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="221" cy="115" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<text x="692.00" y="122.00" text-anchor="end" font-size="21" fill="#191919" font-weight="600">5回</text>
+<text x="8.00" y="167.00" text-anchor="start" font-size="20" fill="#191919" font-weight="400">さらに早口</text>
+<circle cx="153" cy="160" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<text x="692.00" y="167.00" text-anchor="end" font-size="21" fill="#191919" font-weight="600">1回</text>
+<text x="8.00" y="212.00" text-anchor="start" font-size="20" fill="#191919" font-weight="400">囁き</text>
+<circle cx="153" cy="205" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="170" cy="205" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<circle cx="187" cy="205" r="6.1" stroke="#267be6" stroke-width="1.6" fill="#267be6"/>
+<text x="692.00" y="212.00" text-anchor="end" font-size="21" fill="#191919" font-weight="600">3回</text>
+<line x1="8.00" y1="234.00" x2="692.00" y2="234.00" stroke="#555" stroke-width="1"/>
+</svg>

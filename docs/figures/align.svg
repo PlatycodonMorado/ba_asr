@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="284" viewBox="0 0 700 284" font-family="BIZ UDPGothic,Hiragino Sans,Noto Sans JP,Yu Gothic,sans-serif" role="img" aria-labelledby="description">
+<title id="description">台本の「北門から戻る」に対し、中央は北門が一度多く、下は北門の音がない。</title>
+<rect width="700" height="284" fill="#fff"/>
+<text x="66" y="53" fill="#191919" font-size="23" font-weight="700" text-anchor="middle">台本</text>
+<text x="335" y="53" fill="#1757ac" font-size="24" font-weight="700" text-anchor="middle">北門</text>
+<path d="M335 63v41" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="4 5"/>
+<text x="447" y="53" fill="#191919" font-size="24" font-weight="700" text-anchor="middle">から</text>
+<path d="M447 63v41" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="4 5"/>
+<text x="559" y="53" fill="#191919" font-size="24" font-weight="700" text-anchor="middle">戻る</text>
+<path d="M559 63v41" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="4 5"/>
+<text x="66" y="138" fill="#191919" font-size="23" font-weight="700" text-anchor="middle">挿入</text>
+<text x="335" y="138" fill="#1757ac" font-size="24" font-weight="700" text-anchor="middle">北門</text>
+<path d="M335 148v41" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="4 5"/>
+<text x="447" y="138" fill="#191919" font-size="24" font-weight="700" text-anchor="middle">から</text>
+<path d="M447 148v41" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="4 5"/>
+<text x="559" y="138" fill="#191919" font-size="24" font-weight="700" text-anchor="middle">戻る</text>
+<path d="M559 148v41" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="4 5"/>
+<text x="66" y="223" fill="#191919" font-size="23" font-weight="700" text-anchor="middle">脱落</text>
+<path d="M305 215h60" fill="none" stroke="#aa470f" stroke-width="2" stroke-dasharray="4 5"/>
+<text x="447" y="223" fill="#191919" font-size="24" font-weight="700" text-anchor="middle">から</text>
+<text x="559" y="223" fill="#191919" font-size="24" font-weight="700" text-anchor="middle">戻る</text>
+<text x="194" y="138" fill="#aa470f" font-size="24" font-weight="700" text-anchor="middle">北門</text>
+<path d="M168 110v-9h52v9 M194 101V86 M310 233v9h50v-9 M335 242v12" fill="none" stroke="#aa470f" stroke-width="1.6"/>
+<text x="194" y="76" fill="#aa470f" font-size="19" font-weight="400" text-anchor="middle">余分な音</text>
+<text x="335" y="275" fill="#aa470f" font-size="19" font-weight="400" text-anchor="middle">足りない音</text>
+</svg>

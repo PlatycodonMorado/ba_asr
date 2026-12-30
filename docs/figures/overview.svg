@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="306" viewBox="0 0 700 306" font-family="BIZ UDPGothic,Hiragino Sans,Noto Sans JP,Yu Gothic,sans-serif" role="img" aria-labelledby="description">
+<title id="description">合成音声と公開音声で学習し、筆者の録音を認識して、書き起こしを正解文と比べる。</title>
+<rect width="700" height="306" fill="#fff"/>
+<text x="65" y="34" fill="#555" font-size="21" font-weight="400" text-anchor="middle">工程</text>
+<text x="280" y="34" fill="#555" font-size="21" font-weight="400" text-anchor="middle">使うもの</text>
+<text x="560" y="34" fill="#555" font-size="21" font-weight="400" text-anchor="middle">得られるもの</text>
+<path d="M14 48H686" fill="none" stroke="#191919" stroke-width="1.5"/>
+<text x="65" y="95" fill="#191919" font-size="24" font-weight="700" text-anchor="middle">学習</text>
+<text x="280" y="80" fill="#191919" font-size="21" font-weight="400" text-anchor="middle">合成音声と公開音声</text>
+<text x="280" y="109" fill="#191919" font-size="21" font-weight="400" text-anchor="middle">それぞれに対応する文</text>
+<text x="560" y="95" fill="#1757ac" font-size="21" font-weight="400" text-anchor="middle">学習済みモデル</text>
+<path d="M14 130H686" fill="none" stroke="#aaa" stroke-width="1"/>
+<text x="65" y="177" fill="#191919" font-size="24" font-weight="700" text-anchor="middle">認識</text>
+<text x="280" y="162" fill="#1757ac" font-size="21" font-weight="400" text-anchor="middle">学習済みモデル</text>
+<text x="280" y="191" fill="#191919" font-size="21" font-weight="400" text-anchor="middle">筆者の録音</text>
+<text x="560" y="177" fill="#1757ac" font-size="21" font-weight="400" text-anchor="middle">書き起こし</text>
+<path d="M14 212H686" fill="none" stroke="#aaa" stroke-width="1"/>
+<text x="65" y="259" fill="#191919" font-size="24" font-weight="700" text-anchor="middle">採点</text>
+<text x="280" y="244" fill="#1757ac" font-size="21" font-weight="400" text-anchor="middle">書き起こし</text>
+<text x="280" y="273" fill="#191919" font-size="21" font-weight="400" text-anchor="middle">筆者の録音の正解文</text>
+<text x="560" y="259" fill="#191919" font-size="21" font-weight="400" text-anchor="middle">文字の誤りと用語の成績</text>
+<path d="M14 294H686" fill="none" stroke="#191919" stroke-width="1.5"/>
+</svg>

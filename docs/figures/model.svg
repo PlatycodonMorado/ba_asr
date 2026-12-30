@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="315" viewBox="0 0 700 315" font-family="BIZ UDPGothic,Hiragino Sans,Noto Sans JP,Yu Gothic,sans-serif" role="img" aria-labelledby="description">
+<title id="description">エンコーダーが読み取る音の特徴と、これまでに書いた文の両方で、次を予測する。</title>
+<rect width="700" height="315" fill="#fff"/>
+<text x="171" y="37" fill="#191919" font-size="23" font-weight="400" text-anchor="middle">録音「ほしのとう」</text>
+<text x="495" y="37" fill="#191919" font-size="23" font-weight="400" text-anchor="middle">書きかけの文「次は星の」</text>
+<path d="M171 48V72 M171 110V145H319L338 163 M495 48V145H389L370 163" fill="none" stroke="#191919" stroke-width="2"/>
+<path d="M330 162L338 163L337 155 M371 155L370 163L378 162" fill="none" stroke="#191919" stroke-width="2"/>
+<text x="171" y="99" fill="#191919" font-size="23" font-weight="700" text-anchor="middle">エンコーダー</text>
+<text x="243" y="135" fill="#1757ac" font-size="19" font-weight="400" text-anchor="middle">音の特徴</text>
+<text x="354" y="195" fill="#191919" font-size="24" font-weight="700" text-anchor="middle">デコーダー</text>
+<path d="M354 206V232 M348 224L354 232L360 224" fill="none" stroke="#191919" stroke-width="2"/>
+<text x="354" y="266" fill="#1757ac" font-size="24" font-weight="400" text-anchor="middle">「塔」 「党」 「光」 …</text>
+<text x="354" y="300" fill="#555" font-size="20" font-weight="400" text-anchor="middle">続きの候補</text>
+<path d="M498 257H672V29H642 M651 23L642 29L651 35" fill="none" stroke="#555" stroke-width="1.8"/>
+<text x="577" y="182" fill="#555" font-size="19" font-weight="400" text-anchor="middle">一つ選んで</text>
+<text x="577" y="209" fill="#555" font-size="19" font-weight="400" text-anchor="middle">文末に足す</text>
+</svg>

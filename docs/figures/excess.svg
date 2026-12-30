@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="392" viewBox="0 0 700 392" role="img" aria-labelledby="title" font-family="BIZ UDPGothic,Hiragino Sans,Noto Sans JP,Yu Gothic,sans-serif">
+<title id="title">条件10における加点の強さと誤検出の回数</title>
+<rect width="700" height="392" fill="#fff"/>
+<text x="16.00" y="31.00" text-anchor="start" font-size="20" fill="#191919" font-weight="600">誤検出（回）</text>
+<text x="64.00" y="300.00" text-anchor="end" font-size="18" fill="#555" font-weight="400">0</text>
+<line x1="76.00" y1="294.00" x2="683.00" y2="294.00" stroke="#555" stroke-width="1"/>
+<text x="64.00" y="240.00" text-anchor="end" font-size="18" fill="#555" font-weight="400">200</text>
+<line x1="76.00" y1="234.00" x2="683.00" y2="234.00" stroke="#d6d6d6" stroke-width="1"/>
+<text x="64.00" y="180.00" text-anchor="end" font-size="18" fill="#555" font-weight="400">400</text>
+<line x1="76.00" y1="174.00" x2="683.00" y2="174.00" stroke="#d6d6d6" stroke-width="1"/>
+<text x="64.00" y="120.00" text-anchor="end" font-size="18" fill="#555" font-weight="400">600</text>
+<line x1="76.00" y1="114.00" x2="683.00" y2="114.00" stroke="#d6d6d6" stroke-width="1"/>
+<text x="64.00" y="60.00" text-anchor="end" font-size="18" fill="#555" font-weight="400">800</text>
+<line x1="76.00" y1="54.00" x2="608.00" y2="54.00" stroke="#d6d6d6" stroke-width="1"/>
+<line x1="108.00" y1="294.00" x2="108.00" y2="286.80" stroke="#267be6" stroke-width="15"/>
+<text x="108.00" y="273.80" text-anchor="middle" font-size="20" fill="#191919" font-weight="500">24</text>
+<text x="108.00" y="323.00" text-anchor="middle" font-size="19" fill="#191919" font-weight="400">0</text>
+<line x1="176.00" y1="294.00" x2="176.00" y2="285.60" stroke="#267be6" stroke-width="15"/>
+<text x="176.00" y="272.60" text-anchor="middle" font-size="20" fill="#191919" font-weight="500">28</text>
+<text x="176.00" y="323.00" text-anchor="middle" font-size="19" fill="#191919" font-weight="400">1</text>
+<line x1="244.00" y1="294.00" x2="244.00" y2="284.40" stroke="#267be6" stroke-width="15"/>
+<text x="244.00" y="271.40" text-anchor="middle" font-size="20" fill="#191919" font-weight="500">32</text>
+<text x="244.00" y="323.00" text-anchor="middle" font-size="19" fill="#191919" font-weight="400">2</text>
+<line x1="312.00" y1="294.00" x2="312.00" y2="282.60" stroke="#267be6" stroke-width="15"/>
+<text x="312.00" y="269.60" text-anchor="middle" font-size="20" fill="#191919" font-weight="500">38</text>
+<text x="312.00" y="323.00" text-anchor="middle" font-size="19" fill="#191919" font-weight="400">3</text>
+<line x1="380.00" y1="294.00" x2="380.00" y2="280.80" stroke="#267be6" stroke-width="15"/>
+<text x="380.00" y="267.80" text-anchor="middle" font-size="20" fill="#191919" font-weight="500">44</text>
+<text x="380.00" y="323.00" text-anchor="middle" font-size="19" fill="#191919" font-weight="400">4</text>
+<line x1="448.00" y1="294.00" x2="448.00" y2="279.30" stroke="#267be6" stroke-width="15"/>
+<text x="448.00" y="266.30" text-anchor="middle" font-size="20" fill="#191919" font-weight="500">49</text>
+<text x="448.00" y="323.00" text-anchor="middle" font-size="19" fill="#191919" font-weight="400">5</text>
+<line x1="516.00" y1="294.00" x2="516.00" y2="275.10" stroke="#267be6" stroke-width="15"/>
+<text x="516.00" y="262.10" text-anchor="middle" font-size="20" fill="#191919" font-weight="500">63</text>
+<text x="516.00" y="323.00" text-anchor="middle" font-size="19" fill="#191919" font-weight="400">6</text>
+<line x1="652.00" y1="294.00" x2="652.00" y2="72.30" stroke="#f47728" stroke-width="15"/>
+<text x="652.00" y="59.30" text-anchor="middle" font-size="20" fill="#aa470f" font-weight="700">739</text>
+<text x="652.00" y="323.00" text-anchor="middle" font-size="19" fill="#191919" font-weight="400">8</text>
+<text x="380.00" y="368.00" text-anchor="600" font-size="20" fill="#191919" font-weight="400">加点の強さ</text>
+</svg>

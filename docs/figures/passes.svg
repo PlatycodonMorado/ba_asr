@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="260" viewBox="0 0 700 260" role="img" aria-labelledby="title" font-family="BIZ UDPGothic,Hiragino Sans,Noto Sans JP,Yu Gothic,sans-serif">
+<title id="title">同じ録音を何回認識するか</title>
+<rect width="700" height="260" fill="#fff"/>
+<text x="8.00" y="30.00" text-anchor="start" font-size="20" fill="#191919" font-weight="650">用語の渡し方</text>
+<text x="375.00" y="30.00" text-anchor="middle" font-size="20" fill="#191919" font-weight="650">認識の手順</text>
+<text x="692.00" y="30.00" text-anchor="end" font-size="20" fill="#191919" font-weight="650">回数</text>
+<line x1="8.00" y1="45.00" x2="692.00" y2="45.00" stroke="#191919" stroke-width="1"/>
+<text x="8.00" y="89.00" text-anchor="start" font-size="20" fill="#191919" font-weight="400">固定の42語</text>
+<text x="692.00" y="89.00" text-anchor="end" font-size="21" fill="#191919" font-weight="650">1回</text>
+<text x="228.00" y="89.00" text-anchor="middle" font-size="20" fill="#555" font-weight="400">指定</text>
+<text x="385.00" y="89.00" text-anchor="middle" font-size="20" fill="#1757ac" font-weight="700">認識</text>
+<text x="542.00" y="89.00" text-anchor="middle" font-size="20" fill="#555" font-weight="400">完成</text>
+<text x="304.00" y="88.00" text-anchor="middle" font-size="19" fill="#555" font-weight="400">→</text>
+<text x="462.00" y="88.00" text-anchor="middle" font-size="19" fill="#555" font-weight="400">→</text>
+<line x1="8.00" y1="115.00" x2="692.00" y2="115.00" stroke="#d6d6d6" stroke-width="1"/>
+<text x="8.00" y="154.00" text-anchor="start" font-size="20" fill="#191919" font-weight="400">発話ごとに選択</text>
+<text x="692.00" y="154.00" text-anchor="end" font-size="21" fill="#191919" font-weight="650">2回</text>
+<text x="228.00" y="154.00" text-anchor="middle" font-size="20" fill="#1757ac" font-weight="700">初回の認識</text>
+<text x="385.00" y="154.00" text-anchor="middle" font-size="20" fill="#555" font-weight="400">用語を選ぶ</text>
+<text x="542.00" y="154.00" text-anchor="middle" font-size="20" fill="#1757ac" font-weight="700">再認識</text>
+<text x="304.00" y="153.00" text-anchor="middle" font-size="19" fill="#555" font-weight="400">→</text>
+<text x="462.00" y="153.00" text-anchor="middle" font-size="19" fill="#555" font-weight="400">→</text>
+<line x1="8.00" y1="180.00" x2="692.00" y2="180.00" stroke="#d6d6d6" stroke-width="1"/>
+<text x="8.00" y="219.00" text-anchor="start" font-size="20" fill="#191919" font-weight="400">用語への加点</text>
+<text x="692.00" y="219.00" text-anchor="end" font-size="21" fill="#191919" font-weight="650">1回</text>
+<text x="228.00" y="219.00" text-anchor="middle" font-size="20" fill="#555" font-weight="400">登録</text>
+<text x="385.00" y="219.00" text-anchor="middle" font-size="20" fill="#1757ac" font-weight="700">認識中に加点</text>
+<text x="542.00" y="219.00" text-anchor="middle" font-size="20" fill="#555" font-weight="400">完成</text>
+<text x="304.00" y="218.00" text-anchor="middle" font-size="19" fill="#555" font-weight="400">→</text>
+<text x="462.00" y="218.00" text-anchor="middle" font-size="19" fill="#555" font-weight="400">→</text>
+<line x1="8.00" y1="245.00" x2="692.00" y2="245.00" stroke="#555" stroke-width="1"/>
+</svg>
