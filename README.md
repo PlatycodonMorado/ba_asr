@@ -72,7 +72,7 @@
 
 ## 2. このリポジトリで動かせるもの
 
-公開しているコードは、2026 年 12 月 15 日までの **Whisper large-v3 のパイプライン**です。文の生成、音声合成、データの分割、LoRA 学習、CTranslate2 への変換、評価までを含みます。設計は [docs/pipeline_architecture.md](docs/pipeline_architecture.md) にあります。
+公開しているコードは、2026 年 12 月 15 日までの **[Whisper large-v3 のパイプライン](legacy/whisper_v1/)** です。文の生成、音声合成、データの分割、LoRA 学習、CTranslate2 への変換、評価までを含みます。設計は [docs/pipeline_architecture.md](docs/pipeline_architecture.md) にあります。
 
 ---
 
@@ -84,29 +84,30 @@ ba_asr/
 ├── LICENSE                            # MIT License
 ├── .github/workflows/ci.yml           # py_compile + pytest の軽量 CI（torch 不要）
 ├── .gitignore                         # 音声・モデル重み・キャッシュ・秘密情報を厳格に除外
-├── requirements.txt                   # 学習・量子化変換・推論評価の依存パッケージ
-├── colab_runner.ipynb                 # Google Colab で学習から変換までを実行するノートブック
-├── run_example.sh                     # 公開サンプル語彙による最小実行デモ
-├── configs/
-│   └── norm_replacements.json         # 日本語CER・用語評価用の表記ゆれ正規化ルール
-├── examples/                          # 公開用サンプル語彙・テンプレート（架空用語）
-│   ├── prompts/
-│   └── terms/example_terms.json
-├── scripts/
-│   ├── generate_sentences_lp_v3.py    # 線形計画法で各用語の出現回数をそろえて文を生成
-│   ├── template_loader.py             # YAMLテンプレート展開・バリデーション
-│   ├── normalize_reading_v2.py        # 文を一度走査し、ゲーム用語だけを読みに変換
-│   ├── synthesize_v3.py               # Irodori-TTS 合成ラッパー
-│   ├── prepare_colab_bundle.py        # 重複除去・Group Split・16kHz FLACバンドル作成
-│   ├── prepare_fast_whisper_synth.py  # 早口と囁き声を追加合成し、長さを検査
-│   ├── train_colab_lora.py            # Encoder凍結＋Decoder限定LoRA＋fast_quiet拡張学習
-│   ├── train_utils.py                 # torch非依存のコレータ（SOT二重付与修正）・語尾減衰拡張 TailFadeAugment
-│   ├── merge_and_convert_ct2.py       # LoRAマージ＆CTranslate2(int8_float16)量子化変換
-│   ├── eval_real_ct2.py               # faster-whisper逐次推論・RTF計測・hotwords評価
-│   └── eval_labeled_compare.py        # タグ別CER・最長一致用語評価・Bootstrap＆符号検定
-├── tests/
-│   ├── test_core.py                   # 正規化・CER・用語評価・符号検定・コレータ・語尾減衰
-│   └── test_*.py                      # 生成・合成・分割・学習・変換・評価・Colab とシェルの回帰テスト
+├── legacy/whisper_v1/
+│   ├── requirements.txt                   # 学習・量子化変換・推論評価の依存パッケージ
+│   ├── colab_runner.ipynb                 # Google Colab で学習から変換までを実行するノートブック
+│   ├── run_example.sh                     # 公開サンプル語彙による最小実行デモ
+│   ├── configs/
+│   │   └── norm_replacements.json         # 日本語CER・用語評価用の表記ゆれ正規化ルール
+│   ├── examples/                          # 公開用サンプル語彙・テンプレート（架空用語）
+│   │   ├── prompts/
+│   │   └── terms/example_terms.json
+│   ├── scripts/
+│   │   ├── generate_sentences_lp_v3.py    # 線形計画法で各用語の出現回数をそろえて文を生成
+│   │   ├── template_loader.py             # YAMLテンプレート展開・バリデーション
+│   │   ├── normalize_reading_v2.py        # 文を一度走査し、ゲーム用語だけを読みに変換
+│   │   ├── synthesize_v3.py               # Irodori-TTS 合成ラッパー
+│   │   ├── prepare_colab_bundle.py        # 重複除去・Group Split・16kHz FLACバンドル作成
+│   │   ├── prepare_fast_whisper_synth.py  # 早口と囁き声を追加合成し、長さを検査
+│   │   ├── train_colab_lora.py            # Encoder凍結＋Decoder限定LoRA＋fast_quiet拡張学習
+│   │   ├── train_utils.py                 # torch非依存のコレータ（SOT二重付与修正）・語尾減衰拡張 TailFadeAugment
+│   │   ├── merge_and_convert_ct2.py       # LoRAマージ＆CTranslate2(int8_float16)量子化変換
+│   │   ├── eval_real_ct2.py               # faster-whisper逐次推論・RTF計測・hotwords評価
+│   │   └── eval_labeled_compare.py        # タグ別CER・最長一致用語評価・Bootstrap＆符号検定
+│   └── tests/
+│       ├── test_core.py                   # 正規化・CER・用語評価・符号検定・コレータ・語尾減衰
+│       └── test_*.py                      # 生成・合成・分割・学習・変換・評価・Colab とシェルの回帰テスト
 ├── reports/                           # 集計統計のみの公開版（書き起こし本文は非公開）
 │   ├── stage1_stage2_report.md        # stage1・stage2 を含む 5 モデル比較
 │   ├── three_way_comparison_report.md # Base vs 旧モデル vs 新モデル 3者比較
@@ -133,16 +134,16 @@ python3 -m pytest -q
 
 # パイプライン全体を使う場合は、先に環境に合う PyTorch を用意してください。
 # Colab の PyTorch はプリインストール済みです。
-python3 -m pip install -r requirements.txt
+python3 -m pip install -r legacy/whisper_v1/requirements.txt
 ```
 
 ### ① サンプル用語から文と音声を作り、学習用にまとめる
 ```bash
-MIN_COUNT=1 LIMIT=20 SYNTH_LIMIT=5 bash run_example.sh
+MIN_COUNT=1 LIMIT=20 SYNTH_LIMIT=5 bash legacy/whisper_v1/run_example.sh
 ```
-Python の依存パッケージは上記の requirements.txt を使います。合成まで行う場合は [Irodori-TTS](https://github.com/Aratako/Irodori-TTS)、`uv`、対応する GPU が必要です。`IRODORI_TTS_DIR` の既定はリポジトリ直下の `Irodori-TTS` です。別の場所に導入した場合は `export IRODORI_TTS_DIR=/path/to/Irodori-TTS` を設定してください。ディレクトリがなければ文生成と読み変換で正常終了し、tar は作られません。
+Python の依存パッケージは上記の `legacy/whisper_v1/requirements.txt` を使います。合成まで行う場合は [Irodori-TTS](https://github.com/Aratako/Irodori-TTS)、`uv`、対応する GPU が必要です。`IRODORI_TTS_DIR` の既定は `legacy/whisper_v1/Irodori-TTS` です。別の場所に導入した場合は `export IRODORI_TTS_DIR=/path/to/Irodori-TTS` を設定してください。ディレクトリがなければ文生成と読み変換で正常終了し、tar は作られません。
 
-5 件の合成は動作確認用です。5 件がすべて別のグループなら、分割は train 4、valid 0、test 1 になります（句読点や空白だけが違う文は同じグループです）。学習には十分な件数を用意し、バンドル作成時に train・valid・test の各件数を確認してください。デモの保存先は `work/example/example_bundle.tar` です。合成は途中再開を有効にしているため、入力・設定・件数を変える場合は新しい `WORK_DIR` を指定してください。
+5 件の合成は動作確認用です。5 件がすべて別のグループなら、分割は train 4、valid 0、test 1 になります（句読点や空白だけが違う文は同じグループです）。学習には十分な件数を用意し、バンドル作成時に train・valid・test の各件数を確認してください。デモの既定の保存先は `legacy/whisper_v1/work/example/example_bundle.tar` です。合成は途中再開を有効にしているため、入力・設定・件数を変える場合は新しい `WORK_DIR` を指定してください。
 
 ### ② Google Colab での学習〜CTranslate2 変換
 下のコマンドでは実音声の割合を12%に設定します。過去の実験とは次の点が違います。
@@ -151,12 +152,12 @@ Python の依存パッケージは上記の requirements.txt を使います。�
 - [5 モデルの比較](reports/stage1_stage2_report.md)の「新パイプライン」は `--lora-r 8 --lora-alpha 16 --target-modules q_proj v_proj --aug-profile v1_default --real-speech-dataset google/fleurs --real-speech-config ja_jp --real-speech-ratio 0.25` に近い設定です。この実験の後、学習時に開始トークンが二重になる不具合を修正しました。
   この実験では25%を指定しましたが、同じ文の音声を 1 件だけ使うため FLEURS は 1,332 件しか採れず、実際の比率は約 16% でした。
 
-Colab（L4 / A100 / T4）では、Drive の `MyDrive/ba_asr/code/` に `scripts/` と `requirements.txt`、`MyDrive/ba_asr/` に学習用の `colab_bundle.tar` を置き、`colab_runner.ipynb` を実行します。データや条件を変える際は `RUN_NAME` も変更してください。
+Colab（L4 / A100 / T4）では、リポジトリの `legacy/whisper_v1/` から `scripts/` と `requirements.txt` を Drive の `MyDrive/ba_asr/code/` にコピーします。学習用の `colab_bundle.tar` を `MyDrive/ba_asr/` に置き、[`legacy/whisper_v1/colab_runner.ipynb`](legacy/whisper_v1/colab_runner.ipynb) を実行します。データや条件を変える際は `RUN_NAME` も変更してください。
 
 コマンドで実行する場合は tar を `/content/dataset` に展開し、直下に `audio/` と `manifests/` がある状態から始めます。実音声を自動で取得するときに、外部のデータセットに付属するスクリプトが実行されることがあります。取得を行わない場合は `--real-speech-ratio 0` にするか、手元の `--real-speech-jsonl` と `--real-speech-audio-root` を指定できます。実際の取得元と件数は出力先の `run_config.json` で確認できます。
 ```bash
 # Decoder の 6 種の線形層 (r=16) + fast_quiet 拡張 + 実音声 12% ミックス
-python3 scripts/train_colab_lora.py \
+python3 legacy/whisper_v1/scripts/train_colab_lora.py \
   --train-jsonl /content/dataset/manifests/train.jsonl \
   --valid-jsonl /content/dataset/manifests/valid.jsonl \
   --audio-root /content/dataset \
@@ -170,7 +171,7 @@ python3 scripts/train_colab_lora.py \
 
 # LoRA マージ & CTranslate2 変換。変換先には新しいディレクトリ名を指定する。
 # --smoke-test-manifest 等がない場合の動作確認には 1.5 秒の無音を使う。
-python3 scripts/merge_and_convert_ct2.py \
+python3 legacy/whisper_v1/scripts/merge_and_convert_ct2.py \
   --base-model openai/whisper-large-v3 \
   --adapter-dir outputs/whisper_large_v3_dec6_r16_fq_real12 \
   --output-dir models/whisper_lora_ct2_int8_float16 \
@@ -182,23 +183,23 @@ python3 scripts/merge_and_convert_ct2.py \
 
 ```bash
 # Base vs CT2 LoRA の逐次推論（VRAM節約のため1モデルずつロード→解放）
-python3 scripts/eval_real_ct2.py \
+python3 legacy/whisper_v1/scripts/eval_real_ct2.py \
   --base-model large-v3 \
   --lora-model models/whisper_lora_ct2_int8_float16 \
   --recordings-dir data/eval_recordings \
-  --terms-json examples/terms/example_terms.json \
+  --terms-json legacy/whisper_v1/examples/terms/example_terms.json \
   --compute-type int8_float16 --run-name demo
 
 # data/eval_labels.csv に filename,ref,tag の列を用意する。
 # 正解が未設定なら outputs/eval_reports/demo_labels_template.csv を別名でコピーし、
 # ref を埋めて tag 列を追加する。複数タグは CSV 内で "fast,quiet" のように囲む。
 # 正解のない行は比較から外れる。認識結果は直前の推論の JSON から読み込む。
-python3 scripts/eval_labeled_compare.py \
+python3 legacy/whisper_v1/scripts/eval_labeled_compare.py \
   --labels data/eval_labels.csv \
   --summary-a outputs/eval_reports/demo_summary.json --field-a base --name-a Base \
   --summary-b outputs/eval_reports/demo_summary.json --field-b lora --name-b LoRA \
-  --terms-json examples/terms/example_terms.json \
-  --replacements configs/norm_replacements.json
+  --terms-json legacy/whisper_v1/examples/terms/example_terms.json \
+  --replacements legacy/whisper_v1/configs/norm_replacements.json
 ```
 
 **2つの集計の違い**

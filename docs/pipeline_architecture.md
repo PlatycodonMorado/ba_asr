@@ -4,6 +4,8 @@
 
 ## 1. 文の生成から評価までの流れ
 
+図と表にあるスクリプトは [`legacy/whisper_v1/scripts/`](../legacy/whisper_v1/scripts/) にあります。
+
 ```mermaid
 flowchart TD
     subgraph Gen["[共通] 合成データ生成"]
@@ -44,7 +46,7 @@ flowchart TD
 | **LoRA 適用先・容量** | Encoder + Decoder 全層の `q_proj, v_proj`（`r=8`） | **Encoder を事前に完全凍結**（学習対象パラメーターが 0 であることを確認）し、正規表現で **Decoder のみに限定**。<br>その後の設定では、Decoder の 6 種の線形層（`q/k/v/out_proj + fc1, fc2`、`r=16`、約 1,700 万パラメーター = 全体の 1.09%）へ拡張 | 合成音声の音に偏らず、用語の表記を学習できるようにするため |
 | **学習安定性** | `lr=1e-4`・1 epoch で反復暴走（同じ語句を繰り返す出力）が 14/100 件発生（合成音声の検証データ）。`lr=5e-5` の途中 `ckpt-200` を手動採用 | 2 epoch 完走しても **反復暴走 0 件**、`load_best_model_at_end` とチェックポイント自動再開を使用 | 同じ語句の繰り返しを防ぎ、Colab の接続が切れても途中から学習を再開できるようにするため |
 | **量子化・推論エンジン** | Transformers `fp16`（Base + LoRA 同時ロードで 8GB VRAM を圧迫） | `merge_and_unload()` の後に **CTranslate2 `int8_float16`（1.5 GB）** へ変換、`faster-whisper` で **1 モデルずつ逐次ロード・解放** | ローカル 8GB GPU でロード 0.7〜1.7 秒、**RTF 0.088（約 11 倍速）** |
-| **評価・統計検定** | ラベルなしの目視確認、または単純な CER | `eval_labeled_compare.py`（NFKC と表記ゆれ置換表、タグ別 Micro CER、最長一致による用語再現率・過剰出力数、対応ありブートストラップ 10,000 回と符号検定） | 精度の差と、録音ごとに誤りが増減した件数の両方を調べる |
+| **評価・統計検定** | ラベルなしの目視確認、または単純な CER | [`eval_labeled_compare.py`](../legacy/whisper_v1/scripts/eval_labeled_compare.py)（NFKC と表記ゆれ置換表、タグ別 Micro CER、最長一致による用語再現率・過剰出力数、対応ありブートストラップ 10,000 回と符号検定） | 精度の差と、録音ごとに誤りが増減した件数の両方を調べる |
 
 ---
 
@@ -65,7 +67,7 @@ flowchart TD
 
 1. **小声の語尾を残す。** 録音では語尾の音量が最大12.9 dB下がりました。全件で `vad_filter=False` を指定し、無音区間を含む音声をそのまま認識しました。
 2. **語尾の減衰と雑音を別々に調整する理由**　Whisper が音声から作る特徴量（対数メル特徴量）には、全体の音量（ゲイン）を一律に下げた場合もその差が残ります。一律に音量を変えると、前半と語尾の音量差は元のままです。`audiomentations.GainTransition(-18, -8)` は開始と終了のゲインを同じ範囲から別々に選ぶため、音量が上がる場合も下がる場合もあります。`TailFadeAugment` で語尾を下げた後に雑音を加えると、その部分で声が雑音に埋もれやすくなります。`fast_quiet` はガウス雑音を確率的に加え、環境音を重ねる処理は `--noise-dir` が有効な場合に使います。
-3. **早口と囁き声を増やす。** 30種類の声質指定と `v3_base (no_ref)` を使っていましたが、早口は17本、囁き声は7本だけでした。そこで、`scripts/prepare_fast_whisper_synth.py` を用いて、既存データのうち `train` に属する文だけを使い、発話の長さが想定から大きく外れた音声を除くフィルタ（長さ比フィルタ）付きで追加合成できるようにしました。その後、この種の合成音声を 2,000 件追加し、Google Colab での stage1 の学習に使いました。
+3. **早口と囁き声を増やす。** 30種類の声質指定と `v3_base (no_ref)` を使っていましたが、早口は17本、囁き声は7本だけでした。そこで、[`legacy/whisper_v1/scripts/prepare_fast_whisper_synth.py`](../legacy/whisper_v1/scripts/prepare_fast_whisper_synth.py) を用いて、既存データのうち `train` に属する文だけを使い、発話の長さが想定から大きく外れた音声を除くフィルタ（長さ比フィルタ）付きで追加合成できるようにしました。その後、この種の合成音声を 2,000 件追加し、Google Colab での stage1 の学習に使いました。
 
 ---
 
