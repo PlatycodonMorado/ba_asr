@@ -37,7 +37,7 @@
 
 60語を指定しても、読みが似た漢字に置き換わる固有名詞が残りました。用語辞書の表記（`surface`）と読み（`reading`）を使って、次の順で修正する案です。
 
-1. **決まった誤変換を置換する。** 普段の会話ではまず使わない誤表記を、正しい用語と対にして登録します。専用の辞書や正規表現で置き換えれば、この処理に言語モデルは不要です。採点時に表記の揺れをそろえる `configs/norm_replacements.json` とは別に管理します。
+1. **決まった誤変換を置換する。** 普段の会話ではまず使わない誤表記を、正しい用語と対にして登録します。専用の辞書や正規表現で置き換えれば、この処理に言語モデルは不要です。採点時に表記の揺れをそろえる `legacy/whisper_v1/configs/norm_replacements.json` とは別に管理します。
 2. **読みと前後の会話から候補を選ぶ。** 手元の大規模言語モデル（LLM）に、その通話に関係する40〜80語の表記と読み、直前の数発話を渡します。ひらがなにすると音が同じか近い語だけを修正し、要約、言い換え、語尾の変更をしないよう指示します。
 
 ### ローカル GPU（VRAM 8GB）での実行形態案
@@ -52,7 +52,7 @@
 [用語辞書: terms.json (surface + reading)]
       │
       ├──► hotwords 生成 (40〜60語)
-      │      ├─ [検証] scripts/eval_real_ct2.py (--hotwords 実装済)
+      │      ├─ [検証] legacy/whisper_v1/scripts/eval_real_ct2.py (--hotwords 実装済)
       │      └─ [本番] Discord 音声クライアントの WhisperModel.transcribe(hotwords=...)
       ▼
 [ASR 推論出力 JSON / 逐次ログ]
@@ -64,11 +64,11 @@
       │      → 入力と同スキーマの JSON (samples[].lora を補正済みに更新) を出力
       ▼
 [定量評価 / 議事録生成]
-  ├─ [検証] scripts/eval_labeled_compare.py (--labels 正解CSV --summary-a 補正前 --name-a before --summary-b 補正後 --name-b after)
+  ├─ [検証] legacy/whisper_v1/scripts/eval_labeled_compare.py (--labels 正解CSV --summary-a 補正前 --name-a before --summary-b 補正後 --name-b after)
   │         → 既存の評価基盤（タグ別CER・最長一致用語・10,000回ブートストラップ検定）を無改修で流用可能
   └─ [本番] 議事録・タスク要約プロンプトへ投入
 ```
 
-用語を選ぶ処理で作った文字列を `scripts/eval_real_ct2.py` の `--hotwords` に渡します。修正後の出力も、元の `*_summary.json` と同じ形式にして、書き起こしを `samples[].lora` に入れます。
+用語を選ぶ処理で作った文字列を `legacy/whisper_v1/scripts/eval_real_ct2.py` の `--hotwords` に渡します。修正後の出力も、元の `*_summary.json` と同じ形式にして、書き起こしを `samples[].lora` に入れます。
 
-同じ録音には修正前後で同じファイル名か識別子を使います。両方の結果と正解を `scripts/eval_labeled_compare.py` に渡し、文字誤り率と用語再現率の変化を調べます。正しい語まで置き換えていないかも確認します。
+同じ録音には修正前後で同じファイル名か識別子を使います。両方の結果と正解を `legacy/whisper_v1/scripts/eval_labeled_compare.py` に渡し、文字誤り率と用語再現率の変化を調べます。正しい語まで置き換えていないかも確認します。

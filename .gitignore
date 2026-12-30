@@ -67,7 +67,6 @@ wandb/
 *_diff.csv
 *_diff.md
 trash/
-scripts/trash/
 
 # Secrets / local environment configs
 .env
