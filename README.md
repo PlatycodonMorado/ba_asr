@@ -4,7 +4,7 @@
 
 **実験結果を知りたい方**は[図入りの実験記録](https://platycodonmorado.github.io/ba_asr/)と[論文形式の本文](docs/domain_adaptation_report.md)をご覧ください。Cohere Transcribe 2（2B）に、元の重みを固定したまま小さな行列だけを追加学習する LoRA を使い、認識時にはゲーム用語を含む候補に加点しました（contextual biasing）。
 
-**コードを試したい方**は第4節から始めてください。公開コードで動かせるのは、初期に実験した Whisper large-v3 の学習と評価です。
+**コードを試したい方**は、Cohere Transcribe 2 の[実行環境と入力ファイル](#実行環境と入力ファイル)をご覧ください。学習済みの重みがあれば[認識と採点](#認識と採点)から始められます。旧版の Whisper large-v3 は第5節で説明します。
 
 ---
 
@@ -72,7 +72,18 @@
 
 ## 2. このリポジトリで動かせるもの
 
-公開しているコードは、2026 年 12 月 15 日までの **[Whisper large-v3 のパイプライン](legacy/whisper_v1/)** です。文の生成、音声合成、データの分割、LoRA 学習、CTranslate2 への変換、評価までを含みます。設計は [docs/pipeline_architecture.md](docs/pipeline_architecture.md) にあります。
+現行版の [`scripts/`](scripts/) には、学習文の作成から Cohere Transcribe 2 の追加学習、認識、採点までを担う6本のプログラムがあります。
+
+| 順番 | プログラム | 入力 | 出力 |
+| --- | --- | --- | --- |
+| 1 | [sentences.py](scripts/sentences.py) | 用語辞書、文の型 | 学習文と話し方を記録した `sentences.jsonl` |
+| 2 | [synthesize.py](scripts/synthesize.py) | 学習文、声質の設定、合成モデル、参照用の合成音声 | 音声ファイルと目録 `audio.jsonl` |
+| 3 | [quality.py](scripts/quality.py) | 音声の目録、音素認識モデル | 検査結果と学習に使う音声の目録 `selected.jsonl` |
+| 4 | [train.py](scripts/train.py) | ベースモデル、合成音声と FLEURS の目録 | 学習した LoRA の重み `step-*.pt` |
+| 5 | [recognize.py](scripts/recognize.py) | ベースモデル、LoRA の重み、用語辞書、評価用音声の目録 | 発話ごとの認識結果 `predictions.jsonl` |
+| 6 | [score.py](scripts/score.py) | 用語辞書、正解文、認識結果 | 文字誤り率と用語の認識成績（標準出力） |
+
+旧版の [`legacy/whisper_v1/`](legacy/whisper_v1/) には、Whisper large-v3 の学習・変換・評価に使ったコード、サンプル用語、ノートブック、テストがあります。[設計と実験の経緯](docs/pipeline_architecture.md)も公開しています。
 
 ---
 
@@ -84,7 +95,14 @@ ba_asr/
 ├── LICENSE                            # MIT License
 ├── .github/workflows/ci.yml           # py_compile + pytest の軽量 CI（torch 不要）
 ├── .gitignore                         # 音声・モデル重み・キャッシュ・秘密情報を厳格に除外
-├── legacy/whisper_v1/
+├── scripts/                           # 現行版（Cohere Transcribe 2）
+│   ├── sentences.py                   # 学習文を作り、話し方を割り当てる
+│   ├── synthesize.py                  # Irodori-TTS で音声を合成する
+│   ├── quality.py                     # 音素の挿入・脱落と高音を検査し、必要に応じて再合成する
+│   ├── train.py                       # 条件10・19で LoRA を学習する
+│   ├── recognize.py                   # 用語に加点しながら音声を認識する
+│   └── score.py                       # 文字誤り率、用語の再現率・適合率と誤検出を集計する
+├── legacy/whisper_v1/                 # 旧版（Whisper large-v3）
 │   ├── requirements.txt                   # 学習・量子化変換・推論評価の依存パッケージ
 │   ├── colab_runner.ipynb                 # Google Colab で学習から変換までを実行するノートブック
 │   ├── run_example.sh                     # 公開サンプル語彙による最小実行デモ
@@ -123,7 +141,91 @@ ba_asr/
 
 ---
 
-## 4. クイックスタート（Whisper のパイプライン）
+## 4. Cohere Transcribe 2 の実行手順
+
+リポジトリのルートで実行します。以下は条件10の例です。入力ファイルとモデルは手元で用意し、例に合わせて配置するか、コマンド中のパスを変更してください。
+
+### 実行環境と入力ファイル
+
+合成・検査・学習・認識には CUDA 対応の GPU を使います。合成・学習・認識には bfloat16 への対応も必要です。Cohere Transcribe 2（2B）のモデルとプロセッサーは `models/cohere/` に保存しておきます。
+
+- **学習・認識**には Python 3.11.14、PyTorch と torchaudio 2.11.0（CUDA 13.0）、Transformers 5.27.1、PEFT 0.19.1、Accelerate 1.16.0 を使う構成です。ほかのパッケージのバージョンは [train.py](scripts/train.py) の冒頭にあります。
+- **文生成・合成・検査**には NumPy、SciPy（`scipy.optimize.milp`）、SoundFile を使います。合成環境では `irodori_tts.inference_runtime` を読み込めるようにし、音声コーデック `Aratako/Semantic-DACVAE-Japanese-32dim` を用意します。
+- **検査・採点**には pyopenjtalk と Open JTalk の辞書を使います。採点時の組み合わせは pyopenjtalk 0.4.1 と `open_jtalk_dic_utf_8-1.11` です。
+
+`data/` と `models/` は手元の入力を置く場所です。設定は UTF-8 の JSON、目録は1行に1件の JSON を書く JSONL 形式です。各スクリプトに `--help` を付けると、入力項目を確認できます。
+
+学習と認識に使う音声は16 kHz、モノラル、1本30秒以内です。目録の `audio` には目録からの相対パス、`id` には目録内で重複しない文字列を指定します。
+
+| 用意するファイル | 内容 |
+| --- | --- |
+| `data/lexicon.json` | `terms` に用語を並べ、各語に表記 `surface`、資料の読み `reading`、合成・採点用の読み `kana`、分類を表す1文字 `group` を指定します。認識用に、一般語と重なる読みの配列 `common_readings` も用意します。評価用の正解文を使わずにこの配列を作ります。 |
+| `data/templates.json` | 文の型 `templates`、分類の順序 `group_order`、交換法を使う分類 `large_groups`、展開後の既存候補数 `old_count` を指定します。各型に `root`、`purpose`、`form`、`groups` を指定し、用語の枠を1つか2つ設けます。既存の原型は2,011種類以上用意します。 |
+| `data/voices.json` | 30種類の声質、感情ごとの指示文と記号、話速の倍率、囁き声の指定をまとめます。 |
+| `data/fleurs.jsonl` | FLEURS 日本語の学習用音声1,589本を、各行に `id`、`audio`、`text` を書いて並べます。 |
+
+認識では辞書の全語を加点に使います。加点だけに使う語には `"score": false` を付けます。文生成と採点には残りの語を使い、文生成には異なる513語が必要です。
+
+### 学習用の文と音声を作る
+
+各用語を32種類の文型に割り当て、合計10,082文を作ります。1語あたりの内訳は通常23回、早口5回、さらに速い発話1回、囁き声3回です。合成には Irodori-TTS の v2 VoiceDesign と v3 base の重み、囁き声の参照用に切り出した合成音声を使います。
+
+`work/` 以下の出力名は新しいものを指定してください。文生成と合成では Python の最適化オプション `-O` を外します。
+
+```bash
+mkdir -p work
+python3 scripts/sentences.py data/lexicon.json data/templates.json work/sentences.jsonl
+python3 scripts/synthesize.py work/sentences.jsonl data/voices.json \
+  models/vd.safetensors models/v3.safetensors work/synthetic \
+  --reference data/whisper_reference.wav
+```
+
+次に、音素の挿入・脱落と高音を検査します。`models/phoneme-ctc/` には `prj-beatrice/japanese-hubert-base-phoneme-ctc` のモデルと `vocab.json` を置きます。
+
+```bash
+python3 scripts/quality.py work/synthetic/audio.jsonl models/phoneme-ctc work/checked
+```
+
+検査結果は `work/checked/inspection.jsonl`、学習に渡す目録は `work/checked/selected.jsonl` です。学習前に `selected.jsonl` の `flags` を確認してください。問題が残った行は元の音声を参照します。
+
+再合成する場合は、検査コマンドの出力先を新しいディレクトリに替え、`--remake --vd models/vd.safetensors --v3 models/v3.safetensors` を付けます。再合成の候補に参照音声や秒数を指定した行があると、再合成を始める前に処理が止まります。検査を通った音声だけを差し替えます。新しい `selected.jsonl` を学習に使い、元の音声と再合成した音声の両方を残してください。
+
+### 追加学習
+
+合成音声10,082本と FLEURS 1,589本を使います。
+
+```bash
+python3 scripts/train.py models/cohere work/checked/selected.jsonl \
+  data/fleurs.jsonl work/condition10 --condition 10
+```
+
+条件10では2種類の音声を混ぜてエンコーダーとデコーダーを学習します。条件19では合成音声で両方を、FLEURS でエンコーダーだけを更新します。条件19を試すときは、出力先を `work/condition19`、引数を `--condition 19` に替えます。
+
+学習中は50ステップごとと最終ステップに重みを保存します。第1節の比較には各条件の `step-600.pt` を使いました。
+
+### 認識と採点
+
+認識にはモデル、学習済みの重み、用語辞書、音声の目録を使います。条件19で認識するときは重みを `work/condition19/step-600.pt` に替えます。`data/eval.jsonl` の各行に `id` と `audio` を書きます。認識時のビーム幅は3、用語への加点の強さは5です。
+
+```bash
+mkdir -p work
+python3 scripts/recognize.py models/cohere work/condition10/step-600.pt \
+  data/lexicon.json data/eval.jsonl work/predictions.jsonl
+```
+
+出力には新しいファイル名を指定します。結果は入力順に `id`、`text`、`limit_without_eos` を記録します。最後の値が `true` の場合は、終端記号が出る前に生成長の上限に達しています。
+
+採点用の `data/reference.jsonl` には、音声と同じ `id` と正解文 `text` を1行ずつ書きます。正解と認識結果の `id` を全件そろえます。採点には、正解全体で少なくとも1回、対象の用語が登場するデータを使います。
+
+```bash
+python3 scripts/score.py data/lexicon.json data/reference.jsonl work/predictions.jsonl
+```
+
+文字誤り率、読みの再現率と適合率、表記が一致した回数、誤検出や検出漏れの回数をまとめて、標準出力に JSON で表示します。
+
+---
+
+## 5. Whisper large-v3 の実行手順（旧版）
 
 ### セットアップ
 Python 3.11 または 3.12 を使用し、以下のコマンドはリポジトリのルートで実行します。
@@ -211,7 +313,7 @@ python3 legacy/whisper_v1/scripts/eval_labeled_compare.py \
 
 ---
 
-## 5. 詳細ドキュメント・評価レポート
+## 6. 詳細ドキュメント・評価レポート
 
 - **実験の全記録**
   - [図入りのページ](https://platycodonmorado.github.io/ba_asr/)と、その元の本文 [docs/domain_adaptation_report.md](docs/domain_adaptation_report.md)：背景、目的、2026 年 12 月 30 日までに行ったすべての実験を、論文の形でまとめています。
@@ -226,7 +328,7 @@ python3 legacy/whisper_v1/scripts/eval_labeled_compare.py \
 
 ---
 
-## 6. データ公開方針・ライセンス
+## 7. データ公開方針・ライセンス
 
 以下のデータは公開していません。`.gitignore` には標準の保存先や出力名を登録しています。独自のファイル名や保存先は自動で除外できないため、公開前に内容を確認してください。評価の JSON、CSV、Markdown には発話ごとの書き起こしが含まれることがあります。推論条件のファイルにはプロンプトや用語リストも残るため、公開するときは集計値だけを別に取り出してください。
 - 実録音音声・ボイスチャットログ・合成済み音声ファイル（`.wav`, `.flac` 等）
