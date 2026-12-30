@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ゲームの録音を学習に使わずに、日本語音声認識でゲーム用語をどこまで聞き取れるか</title>
+<meta name="description" content="合成音声による LoRA 学習と contextual biasing の実験記録">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#fff;color:#191919;font:17px/1.9 "BIZ UDPGothic","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;line-break:strict}
+main{max-width:820px;margin:0 auto;padding:56px 20px 96px}header{border-bottom:1px solid #d5d5d5;padding-bottom:24px;margin-bottom:32px}h1{font-size:30px;line-height:1.5;margin:0 0 12px;text-wrap:balance;word-break:auto-phrase}header p{margin:4px 0;color:#555}
+h2{font-size:23px;line-height:1.5;margin:64px 0 16px;padding-top:12px;border-top:1px solid #d5d5d5}h3{font-size:18.5px;margin:36px 0 10px}p{margin:0 0 18px}li{margin:4px 0}a{color:#1757ac}
+.abs{background:#f5f7fa;padding:20px 24px;border-radius:8px}.abs h2{font-size:18px;margin:0 0 8px;padding:0;border:0}.abs p{margin:0}nav{margin:32px 0}nav h2{font-size:18px;margin:0 0 8px;padding:0;border:0}nav ul{list-style:none;padding:0;margin:0;columns:2;column-gap:32px}
+.t{overflow-x:auto;margin:20px 0 28px}table{border-collapse:collapse;min-width:100%;font-size:15px;line-height:1.6;font-variant-numeric:tabular-nums;border-top:2px solid #191919;border-bottom:2px solid #191919}th,td{padding:7px 10px;border-bottom:1px solid #e3e3e3;text-align:center}th{border-bottom:1px solid #191919;font-weight:700}td:not([align]),th:not([align]){text-align:left}
+figure{margin:28px 0 32px}figure img{display:block;width:100%;max-width:720px;height:auto;margin:0 auto}figcaption{font-size:15px;color:#555;margin:10px auto 0;max-width:720px}code{font-family:Consolas,monospace;font-size:.93em;background:#f3f3f3;padding:1px 5px;border-radius:4px}
+@media(max-width:600px){body{font-size:16px}main{padding-top:32px}h1{font-size:24px}h2{font-size:20px}nav ul{columns:1}.abs{padding:16px}}@media print{nav{display:none}figure,tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>ゲームの録音を学習に使わずに、日本語音声認識でゲーム用語をどこまで聞き取れるか</h1>
+<p>合成音声による LoRA 学習と contextual biasing の実験記録（2026年12月30日時点）</p>
+<p><a href="https://github.com/PlatycodonMorado/ba_asr">GitHub のリポジトリ</a></p>
+</header>
+<section class="abs"><h2>要旨</h2><p>ゲームの通話を議事録にするには、キャラクター名や略称を正しく書き起こす必要がある。そこで、ゲーム用語を含む合成音声10,082本と一般の公開音声を用意し、Whisper large-v3 と Cohere Transcribe 2（2B）を LoRA で追加学習した。筆者1人の録音464本は評価と設定の選択に使い、学習には使わなかった。</p>
+<p>Cohere では、音声を処理するエンコーダーと、文字列を出力するデコーダーに、どの音声をどの順で学習させるかを変えた。24条件それぞれで文字誤り率（CER）が最低の時点を比べたところ、合成音声を両方に学習させた10条件は、デコーダーだけに学習させた14条件のどれよりも CER が低かった。</p>
+<p>追加学習も用語への加点（contextual biasing）も行わない Cohere の CER は22.96%、用語の再現率は46.5%だった。ステップ600で加点の強さを5、ビーム幅を3にすると、条件10では CER が11.31%、再現率が85.0%、条件19ではそれぞれ11.52%、85.8%となった。</p>
+<p>追加実験では、条件10の合成音声のうち4,848本に雑音や残響を加えて学習した。筆者の録音464本を同じ環境で加点なしで比べると、加工なしでは文字の誤りが2,065文字（CER 11.79%）、加工ありでは2,007文字（11.45%）だった。一方、一般の読み上げ音声では、加工ありの方が CER が高かった。筆者の録音で加点の強さを5にすると、加工ありの CER は10.79%、再現率は86.5%だった。</p>
+</section>
+<nav aria-label="目次"><h2>目次</h2><ul>
+<li><a href="#s1">1. 背景と目的</a></li>
+<li><a href="#s2">2. 関連研究</a></li>
+<li><a href="#s3">3. これまでの経緯（2026年5月〜12月15日）</a></li>
+<li><a href="#s4">4. 評価の方法</a></li>
+<li><a href="#s5">5. 学習データ</a></li>
+<li><a href="#s6">6. Whisper large-v3 での実験</a></li>
+<li><a href="#s7">7. 小さいモデルの検討</a></li>
+<li><a href="#s8">8. Cohere Transcribe 2 での24条件の比較</a></li>
+<li><a href="#s9">9. contextual biasing</a></li>
+<li><a href="#s10">10. ビーム幅</a></li>
+<li><a href="#s11">11. 主なモデルの比較とデータ拡張の結果</a></li>
+<li><a href="#s12">12. 考察</a></li>
+<li><a href="#s13">参考文献・使用した資源</a></li>
+</ul></nav>
+<h2 id="s1">1. 背景と目的</h2>
+<h3>1.1 課題</h3>
+<p>目標は、ゲームのボイスチャットを文字に起こし、整形などの後処理を経て議事録にすることである。汎用の音声認識モデルは、ゲームの固有名詞、略称、戦術用語を、音の近い一般の語や別の漢字に書き起こしてしまうことがある。</p>
+<p>この難しさはゲームに限らない。音声から直接文字列を出力する end-to-end 型の音声認識モデルは、学習データにほとんど現れない語や新しい固有名詞を認識しにくい（<a href="https://arxiv.org/abs/2011.11564">Zheng ら、2021</a>）。<a href="https://www.isca-archive.org/interspeech_2019/zhao19d_interspeech.html">Zhao ら（2019）</a>は、ビームサーチ（認識の途中で複数の候補を残しながら探す方法）で残す候補が少ないため、まれな語が候補から外れやすいと述べている。<a href="https://arxiv.org/abs/2502.11572">Jogi ら（2025）</a>は、68万時間の音声で学習した Whisper でも、分野固有の用語など出現頻度の低い語の認識が難しいと報告している。</p>
+<p>ゲームのボイスチャットには参加者の声や会話の内容が含まれるため、録音を学習用に集めて使うことは難しい。銀行などの分野でも、プライバシー保護が実音声を収集する際の制約になると報告されている（<a href="https://arxiv.org/abs/2607.08409">Kumar ら、2026</a>）。本報告では、ゲーム用語を含む発話を音声合成で用意し、対象分野の実音声を学習に使わずに認識性能をどこまで改善できるかを調べた。</p>
+<h3>1.2 知りたかったこと</h3>
+<p>ゲーム用語を含む録音を学習に使わずに、固有名詞や略称の認識をどこまで改善できるか。これを調べるため、音声の使い道を次のように決めた。</p>
+<ul>
+<li>筆者の録音は学習には使わず、認識性能の評価と設定の選択に使う。</li>
+<li>配信者の声は倫理上の理由から学習に使わない。</li>
+<li>学習に使う実音声は、用語を含まない一般の公開音声（FLEURS、JVS）に限る。</li>
+</ul>
+<figure><a href="figures/fig1_overview.png"><img src="figures/fig1_overview.png" alt="学習、認識、評価の流れ" width="720" loading="lazy"></a><figcaption>図1：採用した方法の全体像。筆者の録音は評価と設定の選択に使い、学習には使わない。</figcaption></figure>
+<h3>1.3 数値目標と、実運用の条件</h3>
+<p>当初の数値目標は、約70%だった用語の再現率を85%まで引き上げることとした。音声認識は通話が終わった後にまとめて行う。また、計算時間が約2倍になるため、同じ音声を2回認識する方法は採らない。</p>
+<h2 id="s2">2. 関連研究</h2>
+<h3>2.1 合成音声による音声認識の学習</h3>
+<p><a href="https://arxiv.org/abs/2011.11564">Zheng ら（2021）</a>は、元の学習データに含まれない語（未知語）を使って発話を合成した。追加学習では、元の実音声を90%、合成音声を10%の割合で抽出し、エンコーダーの重みの変化を抑えながらモデルを更新した。この条件では、追加学習前と比べて未知語を含む発話の単語誤り率（WER）が相対的に57%下がり、評価データから無作為に抽出した発話群でも WER が相対的に1%下がった。</p>
+<p><a href="https://arxiv.org/abs/2501.12501">Tran ら（2025）</a>は、大規模言語モデル（LLM）で音楽、天気、スポーツの各分野の文を作り、1人の声の合成音声だけを使って Whisper-base のデコーダーに分野別の LoRA を学習させた。認識時に元のモデルと各分野のモデルの予測を組み合わせると、元のモデルに比べて各分野の WER が相対的に約10〜17%下がった。<a href="https://arxiv.org/abs/2603.16920">Yamashita ら（2026）</a>は、LLM が生成した文から、語彙が多様で言語モデルにとって予測しにくく、かつ分野の用語を多く含むものを選び、発音のゆれを表す綴りも使って音声を合成した。</p>
+<p>本報告でも、ゲーム用語を含む文を作成し、それを合成音声にして学習に使った。文の作成にあたっては、513語をそれぞれ32回ずつ指定した（5.1節）。</p>
+<h3>2.2 合成音声と実音声の差</h3>
+<p><a href="https://arxiv.org/abs/1909.11699">Rosenberg ら（2019）</a>は、学習データに合成音声を加えると認識精度が向上する場合がある一方で、合成音声だけで学習した認識器と実音声で学習した認識器の間には大きな性能差が残ると報告した。<a href="https://arxiv.org/abs/2410.12279">Minixhofer ら（2024）</a>は、人が自然だと評価する合成音声を使っても、実音声の認識精度が低い場合があることに着目した。音声合成の方式や合成器の学習に使う音声の量、話者数を変えて比較したところ、最も良い条件でも実音声で学習した認識器との間に差が残った。</p>
+<p><a href="https://arxiv.org/abs/2503.08954">Ogun ら（2025）</a>は、実音声と合成音声を各50時間使い、合成音声に雑音と残響をそれぞれ50%の確率で加えた。どちらも加えずに学習した場合と比べると、Common Voice では文字誤り率（CER）と WER がともに相対的に約7%下がった一方で、LibriSpeech では test-clean と test-other の両方で WER が上がった。</p>
+<p><a href="https://arxiv.org/abs/2406.02925">Su ら（2024）</a>は、対象とは別の分野の実音声と合成音声で同じモデルを別々に追加学習し、両者の重みの差を使って、対象分野の合成音声で追加学習したモデルを補正した。</p>
+<h3>2.3 contextual biasing</h3>
+<p>認識時に用語の一覧を与え、その語を出力しやすくする手法を contextual biasing と呼ぶ。<a href="https://www.isca-archive.org/interspeech_2019/zhao19d_interspeech.html">Zhao ら（2019）</a>は、ビームサーチ中に候補のスコアを調整する方法と、そのための学習手法を改良した。用語の一覧を処理する仕組みをモデルに組み込む方法もある。<a href="https://arxiv.org/abs/1808.02480">Pundak ら（2018）</a>は、文脈として与えた語句の埋め込みと音声認識モデルを一緒に学習した。<a href="https://arxiv.org/abs/2306.01942">Sun ら（2023）</a>は、Whisper の重みを固定し、用語の trie（接頭辞の木）に基づいて出力確率を調整する機構を加え、対象課題の実音声で学習した。</p>
+<p><a href="https://aclanthology.org/2024.sigdial-1.42/">Nguyen ら（2024）</a>は、用語を trie に格納し、Whisper が文字を出力していく途中で用語の区切りに達した時点で確率を上げるとともに、用語をプロンプトで与える方法も併用した。評価には日本語と英語の音声を使った。<a href="https://arxiv.org/abs/2509.09196">Kwok と Yip（2025）</a>は、trie を使う従来の方法では、語の途中で加点し、語が完成しなければ加点を取り消すと説明している。そのうえで、先のトークンを予測して取り消しを不要にする手法を提案した。本報告では、用語が完成しなかったときに加点を取り消す従来の方式を使った（9.1節）。</p>
+<h3>2.4 モデルのどこを学習させるか</h3>
+<p>Zheng ら（2021）は、合成音声だけで追加学習する際に、更新する層の範囲を変えて比較した。エンコーダーを固定してデコーダーと結合用のネットワークを更新した方が、モデル全体を更新したときよりも開発データでの WER が低かった。</p>
+<p>また、実音声90%と合成音声10%を混ぜた実験（2.1節）では、エンコーダーを固定した場合と、重みの変化を抑えながら更新した場合を比べた。未知語を含む発話では、開発データ・評価データのいずれでもエンコーダーを更新した方が WER が低く、開発データから無作為に抽出した発話では両者の WER は同じだった。</p>
+<p>Tran ら（2025）は、合成音声だけで Whisper-base を追加学習し、更新する層の範囲を変えて比較した。音楽、天気、スポーツのいずれの分野でも、エンコーダーを固定してデコーダーの全層を更新したときに WER が最も低かった。Yamashita ら（2026）も、この結果に基づいてエンコーダーを固定した。</p>
+<p><a href="https://arxiv.org/abs/2206.13240">Joshi と Singh（2022）</a>は、1人の声で合成した音声を使い、最後の全結合層だけを更新する手法を提案したが、エンコーダーとデコーダーを持つモデルでは、デコーダー全体を更新した方が WER はさらに低かった。</p>
+<p>LoRA（<a href="https://arxiv.org/abs/2106.09685">Hu ら、2021</a>）は、元の重みを固定したまま、追加した小さな行列だけを学習する手法である。重みの更新量はそれらの行列の積で表され、低ランクに抑えられる。日本語の音声認識では、<a href="https://arxiv.org/abs/2412.10705">Bajo ら（2024）</a>が一般の実音声を使って Whisper-Tiny に LoRA を適用し、CER を32.7%から20.8%に下げたが、分野固有の用語の認識は課題として残ったと述べている。</p>
+<h3>2.5 本報告で調べたこと</h3>
+<p>本報告では、ゲーム用語を含む筆者の録音と、一般の公開音声を使い、次の4点を調べた。</p>
+<ul>
+<li>合成音声をデコーダーだけに学習させた場合と、エンコーダーにも学習させた場合で、筆者の録音の CER はどう変わるか（8.3節）。</li>
+<li>用語を含まない一般の実音声と合成音声を、混ぜて学習させた場合や交互に学習させた場合に、一般の音声の認識精度を保てるか（8.3節、9.3節）。</li>
+<li>追加学習したモデルで contextual biasing の強さを変えると、筆者の録音での用語の再現率、適合率、CER はどう変わるか（9.2節）。</li>
+<li>学習用の合成音声に雑音や残響を加えると、実際の録音と合成音声で誤りが減るか（11.1節）。</li>
+</ul>
+<h2 id="s3">3. これまでの経緯（2026年5月〜12月15日）</h2>
+<p>まず Whisper large-v3 を使い、筆者の録音63本で比較した。音響の実測、話し方別の成績、統計検定、一般の音声での検査の詳細は、<a href="https://github.com/PlatycodonMorado/ba_asr/blob/main/docs/pipeline_architecture.md">設計の比較</a>、<a href="https://github.com/PlatycodonMorado/ba_asr/blob/main/reports/stage1_stage2_report.md">5モデルの評価レポート</a>、<a href="https://github.com/PlatycodonMorado/ba_asr/blob/main/reports/real63_labeled_prev_vs_curr.md">63本の統計検定</a>にある。以下、モデルは学習した日付で呼ぶ。</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th>モデル</th>
+<th>以前の名前</th>
+<th>学習の方法</th>
+<th align="right">63本 CER</th>
+<th align="right">63本 用語再現率</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>large-v3</td>
+<td>Base</td>
+<td>学習なし</td>
+<td align="right">26.30</td>
+<td align="right">29.91</td>
+</tr>
+<tr>
+<td>5/29版</td>
+<td>旧パイプライン</td>
+<td>全層に LoRA。合成音声だけ</td>
+<td align="right">15.97</td>
+<td align="right">57.14</td>
+</tr>
+<tr>
+<td>12/11版</td>
+<td>新パイプライン</td>
+<td>デコーダーに LoRA（r=8）。合成音声＋FLEURS</td>
+<td align="right">16.15</td>
+<td align="right">52.23</td>
+</tr>
+<tr>
+<td>12/15版A</td>
+<td>stage1</td>
+<td>デコーダーに LoRA（r=16、6種の線形層）。合成音声＋FLEURS</td>
+<td align="right">14.13</td>
+<td align="right">71.43</td>
+</tr>
+<tr>
+<td>12/15版B</td>
+<td>stage2</td>
+<td>12/15版A の後、エンコーダー上位9層に FLEURS だけを学習</td>
+<td align="right">14.87</td>
+<td align="right">73.66</td>
+</tr>
+</tbody></table></div>
+<p>単位は%。用語の再現率は、この表と7章の63本については発話ごとに長い語を優先して照合する（最長一致）当時の方法で、231本と464本については4.2節の方法で求めた。</p>
+<p>この期間に、次の問題を見つけて修正した。</p>
+<ul>
+<li>学習用と検証用の間での文の重複（8.5%）と、重複データ（5.3%）を取り除いた。</li>
+<li>学習時にデコーダーの開始トークンが二重になる不具合を修正した。</li>
+<li>513語の出現回数を、線形計画法で均等にした。</li>
+</ul>
+<p>12月11日には、12/11版を再学習せず、認識時に <code>hotwords</code> で用語を渡す実験も行った。渡す語は、評価に使う63本の認識誤りを見て選んだ。CER は用語を渡さない場合の15.41%から、18語を渡すと11.68%、60語を渡すと11.61%に下がった。用語の再現率は50.45%から、それぞれ77.68%と76.79%に上がった（<a href="https://github.com/PlatycodonMorado/ba_asr/blob/main/reports/step2_zero_retrain_report.md">検証レポート</a>）。</p>
+<p>上の表は12月15日の測定結果である。12月11日と15日の2回の測定を比べると、12/11版の出力は63本中37本で異なっていた。この間に正解も1本修正している。</p>
+<p>当時の課題は、早口や小声の発話に対する認識精度と用語の再現率を上げること、そして評価用の録音を63本から増やすことだった。</p>
+<h2 id="s4">4. 評価の方法</h2>
+<h3>4.1 評価用の音声</h3>
+<div class="t"><table>
+<thead>
+<tr>
+<th>名前</th>
+<th align="right">本数</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>筆者の録音</td>
+<td align="right">464</td>
+<td>以前の録音63本と、台本の読み上げ401本。正解17,521文字、用語761回</td>
+</tr>
+<tr>
+<td>　うち先に集めた分</td>
+<td align="right">231</td>
+<td>63本＋168本。正解9,045文字、用語412回</td>
+</tr>
+<tr>
+<td>FLEURS 日本語 test</td>
+<td align="right">650</td>
+<td>一般の人による文の読み上げ</td>
+</tr>
+<tr>
+<td>JVS</td>
+<td align="right">1,399</td>
+<td>普通の声1,199本、囁き声200本。40話者</td>
+</tr>
+<tr>
+<td>合成音声</td>
+<td align="right">875</td>
+<td>学習に使っていない合成音声</td>
+</tr>
+</tbody></table></div>
+<p>台本は、学習文と重ならないことを確認したうえで録音した。以前の63本の正解は、12/11版の認識結果を下書きとし、人手で修正して作成した。筆者の録音のうち、6章の実験と8.1節のモデル選択には先に集めた231本を使い、8.3節以降の比較には464本を使った。Cohere の学習条件、ステップ、加点の強さ、ビーム幅の選択にもこの464本を使った。</p>
+<h3>4.2 指標</h3>
+<ul>
+<li><strong>CER（文字誤り率）</strong>：（置換＋脱落＋挿入）÷ 正解の文字数。</li>
+<li><strong>用語の再現率</strong>：正解に出てくる用語の延べ回数のうち、認識結果の対応する位置に同じ読みで出た回数の割合。464本では分母が761回になる。漢字とカタカナの違いは問わない。</li>
+<li><strong>適合率</strong>：正しく出た用語の回数 ÷（正しく出た用語の回数＋誤検出の回数）。</li>
+<li><strong>誤検出</strong>：認識結果に出た用語のうち、正解の用語と対応しなかった回数。</li>
+</ul>
+<p>用語の採点対象は、学習に入れた513語である。学習していない名字137語は、761回に含まれない。</p>
+<p>231本と464本の採点は、固定の規則に基づくプログラムだけで行う。</p>
+<h3>4.3 測定ごとの差</h3>
+<p>学習前の Cohere を使い、2つの環境で同じ464本を認識した。書き起こしは416本で完全に一致し、48本で異なった。</p>
+<h2 id="s5">5. 学習データ</h2>
+<h3>5.1 文の作り直し</h3>
+<p>以前の学習文は6,906種類で、音声9,003本のうち2,272本（25%）が同じ語尾で終わっていた。実際の録音でも、発話の末尾が学習文の語尾に置き換わる誤りが出ていた。</p>
+<p>そこで文の型を増やした。途中の版では各語の出現回数をそろえる処理が抜け、4語が一度も登場しなかった。この版を破棄し、出現回数をそろえて作り直した。最終版は10,082本、約13時間8分である。1本につき1語か2語を指定しており、513語をそれぞれ指定語として32回ずつ含む。</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th>話し方</th>
+<th align="right">本数</th>
+<th align="right">1語あたりの回数</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>通常</td>
+<td align="right">7,057</td>
+<td align="right">23</td>
+</tr>
+<tr>
+<td>早口</td>
+<td align="right">1,667</td>
+<td align="right">5</td>
+</tr>
+<tr>
+<td>さらに早口</td>
+<td align="right">300</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>囁き</td>
+<td align="right">1,058</td>
+<td align="right">3</td>
+</tr>
+</tbody></table></div>
+<h3>5.2 音声合成と品質の検査</h3>
+<p>音声合成には Irodori-TTS を使った。内訳は v2 VoiceDesign が4,709本（30種類の声を文章で指定）、v3 base が5,373本である。囁き声のうち386本は、合成音声1本を参照音声として生成した。実在の人の声は参照していない。</p>
+<p>全10,082本について、台本の各音素と音声がどこで対応するかを調べ（CTC 強制アライメント）、語の挿入や脱落がある音声と、異常な高音を含む候補を作り直した。その結果、145本を差し替え、高音の候補のうち16本は元の音声を残した。</p>
+<h3>5.3 公開音声</h3>
+<p>FLEURS 日本語 train の1,589本と、JVS の囁き声を使った。Cohere で JVS を加えた条件では囁き声300本を使い、評価に使う40話者は含めていない。</p>
+<h2 id="s6">6. Whisper large-v3 での実験</h2>
+<h3>6.1 合成音声と公開音声の組み合わせ</h3>
+<p>同じ初期モデル（large-v3）から、3つのモデルを学習した。デコーダー全32層に LoRA（r=16、alpha=32、17,039,360パラメーター）を適用し、エンコーダー、Embedding、出力層は凍結した。</p>
+<p>最初の実行は学習途中の重み（チェックポイント）を古いものから順に消す設定だったため中止した。その後は100ステップごとにすべて保存し、全チェックポイントを評価した。採用したのは、筆者の録音231本での CER が最低値から0.5ポイント以内に収まるもののうち、用語の再現率が最も高いチェックポイントである。</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th>モデル</th>
+<th>学習データ</th>
+<th align="right">ステップ</th>
+<th align="right">CER</th>
+<th align="right">再現率</th>
+<th align="right">誤検出</th>
+<th align="right">FLEURS CER</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>large-v3</td>
+<td>―</td>
+<td align="right">―</td>
+<td align="right">29.10</td>
+<td align="right">46.1</td>
+<td align="right">7</td>
+<td align="right">4.44</td>
+</tr>
+<tr>
+<td>5/29版</td>
+<td>3章を参照</td>
+<td align="right">―</td>
+<td align="right">26.00</td>
+<td align="right">51.9</td>
+<td align="right">10</td>
+<td align="right">4.99</td>
+</tr>
+<tr>
+<td>12/11版</td>
+<td>3章を参照</td>
+<td align="right">―</td>
+<td align="right">24.15</td>
+<td align="right">53.4</td>
+<td align="right">7</td>
+<td align="right">4.63</td>
+</tr>
+<tr>
+<td>12/15版A</td>
+<td>3章を参照</td>
+<td align="right">―</td>
+<td align="right">25.00</td>
+<td align="right">67.7</td>
+<td align="right">13</td>
+<td align="right">4.64</td>
+</tr>
+<tr>
+<td>12/15版B</td>
+<td>3章を参照</td>
+<td align="right">―</td>
+<td align="right">24.83</td>
+<td align="right">68.9</td>
+<td align="right">10</td>
+<td align="right">4.17</td>
+</tr>
+<tr>
+<td><strong>12/28版</strong></td>
+<td>合成音声10,082本</td>
+<td align="right">700</td>
+<td align="right"><strong>21.16</strong></td>
+<td align="right"><strong>71.8</strong></td>
+<td align="right">14</td>
+<td align="right">7.68</td>
+</tr>
+<tr>
+<td>12/29版A</td>
+<td>＋FLEURS 1,589本</td>
+<td align="right">1100</td>
+<td align="right">21.45</td>
+<td align="right">69.2</td>
+<td align="right">15</td>
+<td align="right">4.54</td>
+</tr>
+<tr>
+<td>12/29版B</td>
+<td>＋FLEURS 1,589本＋JVS の囁き500本</td>
+<td align="right">800</td>
+<td align="right">21.48</td>
+<td align="right">67.2</td>
+<td align="right">13</td>
+<td align="right">4.47</td>
+</tr>
+</tbody></table></div>
+<p>筆者の録音231本は、faster-whisper（CTranslate2、int8_float16）、ビーム幅3、contextual biasing なしで評価した。右端の列は FLEURS 650本での CER である。CER と再現率の単位は%。</p>
+<p>学習データを作り直した12/28版は、以前のモデルより CER が下がった。一方、FLEURS の CER は7.68%に上がった。公開音声を足した12/29版A・Bでは、FLEURS の CER は学習前と同じ水準に戻ったものの、筆者の録音231本ではどちらも12/28版より CER が高く、再現率が低かった。なお、464本では12/29版Aの CER（21.04%）が12/28版（21.27%）より低い（11章）。</p>
+<h3>6.2 認識時に用語の再現率を上げる方法</h3>
+<p>12/28版を使い、231本で比較した。</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th align="right">再現率</th>
+<th align="right">CER</th>
+<th>判断</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>基準（faster-whisper）</td>
+<td align="right">71.8</td>
+<td align="right">21.16</td>
+<td>―</td>
+</tr>
+<tr>
+<td><code>hotwords</code>、固定の42語</td>
+<td align="right">70.6</td>
+<td align="right">―</td>
+<td>不採用。再現率が低下した</td>
+</tr>
+<tr>
+<td><code>hotwords</code>、1回目の認識結果の文字から発話ごとに選ぶ</td>
+<td align="right">76.2</td>
+<td align="right">―</td>
+<td>不採用。認識が2回要る</td>
+</tr>
+<tr>
+<td><code>hotwords</code>、1回目の認識結果の読みから発話ごとに選ぶ</td>
+<td align="right">77.4</td>
+<td align="right">21.29</td>
+<td>不採用。認識が2回要る</td>
+</tr>
+<tr>
+<td>録音の音量を −20 dBFS に上げる</td>
+<td align="right">69.9</td>
+<td align="right">21.05</td>
+<td>不採用。再現率が低下した</td>
+</tr>
+<tr>
+<td>基準（Transformers）</td>
+<td align="right">70.9</td>
+<td align="right">22.37</td>
+<td>―</td>
+</tr>
+<tr>
+<td><strong>contextual biasing、強さ2（Transformers）</strong></td>
+<td align="right"><strong>77.2</strong></td>
+<td align="right"><strong>20.95</strong></td>
+<td>採用。認識は1回で済む</td>
+</tr>
+<tr>
+<td>上に、読みが1モーラ違う語を直す後処理を追加</td>
+<td align="right">77.9</td>
+<td align="right">―</td>
+<td>不採用。412回中3回の改善</td>
+</tr>
+</tbody></table></div>
+<p>事前に合成音声で試したところ、contextual biasing を使わなくても用語の再現率は98.5%だった。そのため、効果の比較には筆者の録音を使った。</p>
+<h3>6.3 エンコーダーに公開音声だけを学習させる</h3>
+<p>12/28版のデコーダーを凍結し、エンコーダーの上位9層に FLEURS 1,589本と JVS の囁き300本を学習させた。手元の RTX 5070 Laptop（8GB）で、119ステップに約14分かかった。</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th>条件</th>
+<th align="right">CER（231本）</th>
+<th align="right">再現率（231本）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>12/28版</td>
+<td align="right">21.16</td>
+<td align="right">71.8</td>
+</tr>
+<tr>
+<td>ステップ30</td>
+<td align="right">21.47</td>
+<td align="right">68.0</td>
+</tr>
+<tr>
+<td>ステップ60</td>
+<td align="right">22.48</td>
+<td align="right">63.6</td>
+</tr>
+<tr>
+<td>ステップ119（1周）</td>
+<td align="right">22.60</td>
+<td align="right">60.9</td>
+</tr>
+<tr>
+<td>ステップ60の LoRA を25%の強さで適用</td>
+<td align="right">21.45</td>
+<td align="right">69.7</td>
+</tr>
+<tr>
+<td>ステップ60の LoRA を50%の強さで適用</td>
+<td align="right">21.43</td>
+<td align="right">67.2</td>
+</tr>
+</tbody></table></div>
+<p>FLEURS の CER は12/28版の7.68%から、ステップ60で5.49%、ステップ119で5.03%に下がった。筆者の録音では両時点とも12/28版より CER が高く、再現率が低かった。ステップ60の LoRA を弱めた場合も同じ傾向だった。学習は1周で終了した。</p>
+<h2 id="s7">7. 小さいモデルの検討</h2>
+<p>GPU がない環境でも動く小さいモデルも調べた。学習には作り直す前の合成音声と FLEURS を使い、評価には以前の63本を用いた。再現率は3章と同じ当時の数え方とした。</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th>モデル</th>
+<th align="right">学習前 CER</th>
+<th align="right">学習後 CER</th>
+<th align="right">学習後 再現率</th>
+<th>CPU での RTF</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://github.com/simulacra-inc/chibi-asr">chibi-asr</a>（28Mパラメーター）</td>
+<td align="right">47.67</td>
+<td align="right">32.73</td>
+<td align="right">70.5</td>
+<td>0.092（4スレッド）</td>
+</tr>
+<tr>
+<td><a href="https://github.com/dkaraush/tinyasr">tinyasr</a>（量子化後37 MiB）</td>
+<td align="right">45.05</td>
+<td align="right">41.71</td>
+<td align="right">30.4</td>
+<td>0.0165（4スレッド）</td>
+</tr>
+<tr>
+<td><a href="https://github.com/third-intelligence/Haas-ASR">Haas-ja-v1.5</a>（0.6Bパラメーター）</td>
+<td align="right">28.61</td>
+<td align="right">17.61</td>
+<td align="right">79.0</td>
+<td>約0.03（8スレッド、INT8）</td>
+</tr>
+<tr>
+<td>Whisper 12/15版A</td>
+<td align="right">―</td>
+<td align="right">14.13</td>
+<td align="right">71.4</td>
+<td>0.72（4スレッド、6本で測定）</td>
+</tr>
+</tbody></table></div>
+<p>RTF は処理時間を音声の長さで割った値で、小さいほど速い。学習前のモデルで測った。</p>
+<p>Haas の再現率は表記の違いを修正する前の値である。Haas は12/15版Aより用語の再現率が高かったが、CER も高かった。</p>
+<h2 id="s8">8. Cohere Transcribe 2 での24条件の比較</h2>
+<h3>8.1 モデルの選択</h3>
+<p><a href="https://huggingface.co/CohereLabs/cohere-transcribe-2.0">Cohere Transcribe 2</a> の2Bと450Mを、学習なしで231本に適用した（ビーム幅3）。</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th>モデル</th>
+<th align="right">CER</th>
+<th align="right">再現率</th>
+<th align="right">新しい168本の CER</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Whisper 12/28版（学習済み）</td>
+<td align="right">21.16</td>
+<td align="right">71.8</td>
+<td align="right">25.08</td>
+</tr>
+<tr>
+<td>Cohere 2B（学習なし）</td>
+<td align="right">21.81</td>
+<td align="right">50.0</td>
+<td align="right">19.81</td>
+</tr>
+<tr>
+<td>Cohere 450M（学習なし）</td>
+<td align="right">26.03</td>
+<td align="right">45.1</td>
+<td align="right">24.57</td>
+</tr>
+</tbody></table></div>
+<p>2B は学習なしでも新しい168本で Whisper 12/28版より CER が低かった。ゲーム用語を追加学習すれば、さらに誤りを減らせると考え、2B を学習の対象にした。</p>
+<h3>8.2 学習の設定</h3>
+<p>公式のモデルカードで案内されている <a href="https://github.com/axolotl-ai-cloud/axolotl/blob/main/examples/cohere-transcribe-2/cohere-transcribe-2-lora.yaml">Axolotl の設定</a>に従った。</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>値</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>LoRA</td>
+<td>r=32、alpha=16、dropout=0</td>
+</tr>
+<tr>
+<td>学習率、バッチ、周回</td>
+<td>1e-4、16、1周</td>
+</tr>
+<tr>
+<td>エンコーダー側の対象</td>
+<td>48層の self-attention と2つの feed-forward</td>
+</tr>
+<tr>
+<td>デコーダー側の対象</td>
+<td>8層の self-attention、cross-attention、MLP</td>
+</tr>
+<tr>
+<td>凍結</td>
+<td>Embedding、出力層（Embedding と同じ重み）、畳み込み</td>
+</tr>
+<tr>
+<td>データ拡張</td>
+<td>なし</td>
+</tr>
+</tbody></table></div>
+<figure><a href="figures/fig2_layers.png"><img src="figures/fig2_layers.png" alt="Cohere Transcribe 2 の構造と、学習する場所" width="720" loading="lazy"></a><figcaption>図2：Cohere Transcribe 2（2B）の構造。青は LoRA を適用する箇所を含む層、灰色は凍結した層を示す。エンコーダーとデコーダーのどちらを学習するかは条件によって異なる。</figcaption></figure>
+<p>24条件で各1回ずつ学習し、計223個のチェックポイントを保存した。学習には A100 と手元の RTX 5070 Laptop（8GB）を使い、223個のうち152個は手元で学習した。同じシードでも GPU によって LoRA の初期値が変わるため、手元の学習では A100 と同じ初期値になるように揃えた。</p>
+<h3>8.3 結果</h3>
+<p>「合」は合成音声10,082本、「F」は FLEURS 1,589本、「J」は JVS の囁き300本を表す。「両方」はエンコーダーとデコーダーを指す。各条件について、筆者の録音464本の CER が最も低いチェックポイントを載せた。ビーム幅3、contextual biasing なし。</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th align="right">条件</th>
+<th>学習の方法</th>
+<th align="right">ステップ</th>
+<th align="right">CER</th>
+<th align="right">再現率</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">―</td>
+<td>学習なし</td>
+<td align="right">―</td>
+<td align="right">22.96</td>
+<td align="right">46.5</td>
+</tr>
+<tr>
+<td align="right">01</td>
+<td>合→デコーダー</td>
+<td align="right">450</td>
+<td align="right">14.63</td>
+<td align="right">68.9</td>
+</tr>
+<tr>
+<td align="right">02</td>
+<td>合→両方</td>
+<td align="right">350</td>
+<td align="right">11.90</td>
+<td align="right">73.9</td>
+</tr>
+<tr>
+<td align="right">03</td>
+<td>F→エンコーダーと、合→デコーダーを交互</td>
+<td align="right">550</td>
+<td align="right">14.43</td>
+<td align="right">68.9</td>
+</tr>
+<tr>
+<td align="right">04</td>
+<td>F+J→エンコーダーと、合→デコーダーを交互</td>
+<td align="right">500</td>
+<td align="right">14.13</td>
+<td align="right">68.9</td>
+</tr>
+<tr>
+<td align="right">05</td>
+<td>F→エンコーダーの後、合→デコーダー</td>
+<td align="right">450</td>
+<td align="right">14.02</td>
+<td align="right">69.3</td>
+</tr>
+<tr>
+<td align="right">06</td>
+<td>F+J→エンコーダーの後、合→デコーダー</td>
+<td align="right">250</td>
+<td align="right">13.94</td>
+<td align="right">66.0</td>
+</tr>
+<tr>
+<td align="right">07</td>
+<td>合→デコーダーの後、F→エンコーダー</td>
+<td align="right">＋50</td>
+<td align="right">13.94</td>
+<td align="right">67.5</td>
+</tr>
+<tr>
+<td align="right">08</td>
+<td>合→デコーダーの後、F+J→エンコーダー</td>
+<td align="right">＋119</td>
+<td align="right">14.06</td>
+<td align="right">66.4</td>
+</tr>
+<tr>
+<td align="right">09</td>
+<td>07の後、J→エンコーダー</td>
+<td align="right">＋19</td>
+<td align="right">14.13</td>
+<td align="right">65.4</td>
+</tr>
+<tr>
+<td align="right"><strong>10</strong></td>
+<td><strong>合+F を混ぜて→両方</strong></td>
+<td align="right">700</td>
+<td align="right"><strong>11.80</strong></td>
+<td align="right"><strong>73.3</strong></td>
+</tr>
+<tr>
+<td align="right">11</td>
+<td>合+F+J を混ぜて→両方</td>
+<td align="right">500</td>
+<td align="right">12.20</td>
+<td align="right">72.3</td>
+</tr>
+<tr>
+<td align="right">12</td>
+<td>合→両方の後、F→両方</td>
+<td align="right">＋100</td>
+<td align="right">13.26</td>
+<td align="right">69.4</td>
+</tr>
+<tr>
+<td align="right">13</td>
+<td>合→両方の後、F+J→両方</td>
+<td align="right">＋50</td>
+<td align="right">13.08</td>
+<td align="right">69.5</td>
+</tr>
+<tr>
+<td align="right">14</td>
+<td>12の後、J→エンコーダー</td>
+<td align="right">＋19</td>
+<td align="right">13.01</td>
+<td align="right">69.0</td>
+</tr>
+<tr>
+<td align="right">15</td>
+<td>12の後、J→デコーダー</td>
+<td align="right">＋19</td>
+<td align="right">12.95</td>
+<td align="right">69.1</td>
+</tr>
+<tr>
+<td align="right">16</td>
+<td>12の後、J→両方</td>
+<td align="right">＋19</td>
+<td align="right">13.06</td>
+<td align="right">69.0</td>
+</tr>
+<tr>
+<td align="right">17</td>
+<td>合→デコーダーと、F→両方を交互</td>
+<td align="right">550</td>
+<td align="right">13.90</td>
+<td align="right">68.7</td>
+</tr>
+<tr>
+<td align="right">18</td>
+<td>合→デコーダーと、F+J→両方を交互</td>
+<td align="right">550</td>
+<td align="right">13.65</td>
+<td align="right">68.9</td>
+</tr>
+<tr>
+<td align="right"><strong>19</strong></td>
+<td><strong>合→両方と、F→エンコーダーを交互</strong></td>
+<td align="right">550</td>
+<td align="right"><strong>11.79</strong></td>
+<td align="right"><strong>73.2</strong></td>
+</tr>
+<tr>
+<td align="right">20</td>
+<td>合→両方と、F+J→エンコーダーを交互</td>
+<td align="right">600</td>
+<td align="right">11.96</td>
+<td align="right">72.8</td>
+</tr>
+<tr>
+<td align="right">21</td>
+<td>合+F を混ぜて→デコーダー</td>
+<td align="right">400</td>
+<td align="right">14.47</td>
+<td align="right">66.9</td>
+</tr>
+<tr>
+<td align="right">22</td>
+<td>合+F+J を混ぜて→デコーダー</td>
+<td align="right">550</td>
+<td align="right">14.27</td>
+<td align="right">68.6</td>
+</tr>
+<tr>
+<td align="right">23</td>
+<td>17の後、J→エンコーダー</td>
+<td align="right">＋19</td>
+<td align="right">14.25</td>
+<td align="right">66.2</td>
+</tr>
+<tr>
+<td align="right">24</td>
+<td>17の後、J→デコーダー</td>
+<td align="right">＋19</td>
+<td align="right">14.75</td>
+<td align="right">63.1</td>
+</tr>
+</tbody></table></div>
+<p>「＋」の付いたステップは、最後の段階だけのステップ数である。</p>
+<figure><a href="figures/fig3_conditions.png"><img src="figures/fig3_conditions.png" alt="24条件の CER" width="720" loading="lazy"></a><figcaption>図3：各条件で最も低かった CER を昇順に並べた。464本、ビーム幅3、contextual biasing なし。</figcaption></figure>
+<ol>
+<li><strong>合成音声をエンコーダーにも学習させた条件で、筆者の録音の CER が低かった。</strong> 合成音声を両方に学習させた10条件（02、10〜16、19、20）の CER は11.79〜13.26%、デコーダーだけに学習させた14条件は13.65〜14.75%で、範囲が重ならない。実験前は、エンコーダーには実音声、デコーダーには合成音声という分担が良いと予想していたが、結果は逆だった。合成音声を両方に学習させた10条件では、エンコーダーの更新回数も多かった。</li>
+<li><strong>FLEURS を合成音声と混ぜた条件10と、交互に使った条件19では、FLEURS の CER が学習前に近かった。</strong> 合成音声だけを両方に学習させた条件02では、FLEURS の CER が2.27%から約3.9%に上がった。これに対し、ステップ600では条件10が2.15%、条件19が2.33%だった。</li>
+<li><strong>合成音声と FLEURS を混ぜた条件10では、筆者の録音の CER が11.80%だった。</strong> 一方、合成音声の後に FLEURS を学習させた条件12では13.26%だった。</li>
+<li><strong>JVS の囁き声を追加したときの CER の変化は、学習条件によって異なった。</strong> 条件10に囁き声を加えた条件11と、条件19に加えた条件20では CER が上がった。一方、03と04、05と06、12と13、17と18、21と22の組では0.08〜0.30ポイント下がった。</li>
+</ol>
+<h3>8.4 採用したモデル</h3>
+<p>8.3節で CER が低かった上位2条件（10と19）を採用した。以降の比較には、両条件ともステップ600のチェックポイントを使う。contextual biasing なしでは、500ステップ以降の CER は条件10が11.80〜11.97%、条件19が11.79〜12.08%とほぼ一定である。ステップ600は、contextual biasing（強さ2）を併用したときに両条件とも CER が最も低い水準にあり、再現率も80%を超えていた。</p>
+<figure><a href="figures/fig4_steps.png"><img src="figures/fig4_steps.png" alt="条件10と19の、ステップごとの CER" width="720" loading="lazy"></a><figcaption>図4：条件10と19のステップごとの CER。464本、ビーム幅3、contextual biasing なし。</figcaption></figure>
+<h2 id="s9">9. contextual biasing</h2>
+<h3>9.1 方法</h3>
+<p>用語650語の一覧を trie（接頭辞の木）にし、ビームサーチの途中で用語につながる候補のスコアに加点する。用語が完成する前でも一致した文字数に応じて加点し、結果として用語にならなかった場合は加点を取り消す。短い語や一般の語と紛らわしい語が出すぎないように、2文字以下の語は加点を1/4に、一般の語と同じ読みの語は1/2にする。両方に当てはまる語は1/8になる。「強さ」は、この加点に掛ける係数である。</p>
+<p>追加の学習も2回目の認識も不要である。650語には、学習していない名字137語も含まれる。</p>
+<h3>9.2 強さの影響</h3>
+<p>条件10と19のステップ600でビーム幅を3に固定し、筆者の録音464本を認識した。</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th align="right">強さ</th>
+<th align="right">条件10 CER</th>
+<th align="right">再現率</th>
+<th align="right">適合率</th>
+<th align="right">誤検出</th>
+<th align="right">条件19 CER</th>
+<th align="right">再現率</th>
+<th align="right">適合率</th>
+<th align="right">誤検出</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">0</td>
+<td align="right">11.81</td>
+<td align="right">74.0</td>
+<td align="right">95.9</td>
+<td align="right">24</td>
+<td align="right">12.03</td>
+<td align="right">73.7</td>
+<td align="right">95.6</td>
+<td align="right">26</td>
+</tr>
+<tr>
+<td align="right">1</td>
+<td align="right">11.44</td>
+<td align="right">78.1</td>
+<td align="right">95.5</td>
+<td align="right">28</td>
+<td align="right">11.57</td>
+<td align="right">78.4</td>
+<td align="right">95.8</td>
+<td align="right">26</td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td align="right">11.34</td>
+<td align="right">80.2</td>
+<td align="right">95.0</td>
+<td align="right">32</td>
+<td align="right">11.33</td>
+<td align="right">81.6</td>
+<td align="right">95.7</td>
+<td align="right">28</td>
+</tr>
+<tr>
+<td align="right">3</td>
+<td align="right">11.36</td>
+<td align="right">81.3</td>
+<td align="right">94.2</td>
+<td align="right">38</td>
+<td align="right">11.35</td>
+<td align="right">82.7</td>
+<td align="right">95.0</td>
+<td align="right">33</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td align="right">11.43</td>
+<td align="right">82.5</td>
+<td align="right">93.5</td>
+<td align="right">44</td>
+<td align="right">11.45</td>
+<td align="right">84.6</td>
+<td align="right">93.7</td>
+<td align="right">43</td>
+</tr>
+<tr>
+<td align="right"><strong>5</strong></td>
+<td align="right"><strong>11.31</strong></td>
+<td align="right"><strong>85.0</strong></td>
+<td align="right"><strong>93.0</strong></td>
+<td align="right"><strong>49</strong></td>
+<td align="right"><strong>11.52</strong></td>
+<td align="right"><strong>85.8</strong></td>
+<td align="right"><strong>92.4</strong></td>
+<td align="right"><strong>54</strong></td>
+</tr>
+<tr>
+<td align="right">6</td>
+<td align="right">11.45</td>
+<td align="right">85.7</td>
+<td align="right">91.2</td>
+<td align="right">63</td>
+<td align="right">11.87</td>
+<td align="right">86.2</td>
+<td align="right">91.2</td>
+<td align="right">63</td>
+</tr>
+<tr>
+<td align="right">8</td>
+<td align="right">24.69</td>
+<td align="right">85.8</td>
+<td align="right">46.9</td>
+<td align="right">739</td>
+<td align="right">28.95</td>
+<td align="right">85.8</td>
+<td align="right">43.3</td>
+<td align="right">855</td>
+</tr>
+</tbody></table></div>
+<figure><a href="figures/fig5_strength.png"><img src="figures/fig5_strength.png" alt="contextual biasing の強さと、再現率、適合率、CER" width="720" loading="lazy"></a><figcaption>図5：加点の強さと CER、再現率、適合率。</figcaption></figure>
+<p>強さ5で、464本での再現率が目標の85%に達した。強さ8では誤検出が急増し、CER も大きく上がった。</p>
+<h3>9.3 一般の音声への影響</h3>
+<p>FLEURS 650本と JVS 1,399本。誤検出は、合わせて2,049本での回数である。</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th align="right">強さ</th>
+<th align="right">条件10 FLEURS CER</th>
+<th align="right">JVS CER</th>
+<th align="right">誤検出</th>
+<th align="right">条件19 FLEURS CER</th>
+<th align="right">JVS CER</th>
+<th align="right">誤検出</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">0</td>
+<td align="right">2.15</td>
+<td align="right">6.31</td>
+<td align="right">9</td>
+<td align="right">2.33</td>
+<td align="right">6.74</td>
+<td align="right">9</td>
+</tr>
+<tr>
+<td align="right">1</td>
+<td align="right">2.16</td>
+<td align="right">6.30</td>
+<td align="right">10</td>
+<td align="right">2.35</td>
+<td align="right">6.74</td>
+<td align="right">11</td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td align="right">2.18</td>
+<td align="right">6.32</td>
+<td align="right">11</td>
+<td align="right">2.37</td>
+<td align="right">6.75</td>
+<td align="right">16</td>
+</tr>
+<tr>
+<td align="right">3</td>
+<td align="right">2.26</td>
+<td align="right">6.36</td>
+<td align="right">14</td>
+<td align="right">2.37</td>
+<td align="right">6.77</td>
+<td align="right">18</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td align="right">2.26</td>
+<td align="right">6.40</td>
+<td align="right">17</td>
+<td align="right">2.43</td>
+<td align="right">6.80</td>
+<td align="right">20</td>
+</tr>
+<tr>
+<td align="right">5</td>
+<td align="right">2.26</td>
+<td align="right">6.46</td>
+<td align="right">19</td>
+<td align="right">2.44</td>
+<td align="right">6.81</td>
+<td align="right">22</td>
+</tr>
+<tr>
+<td align="right">6</td>
+<td align="right">2.27</td>
+<td align="right">6.48</td>
+<td align="right">24</td>
+<td align="right">2.43</td>
+<td align="right">6.89</td>
+<td align="right">29</td>
+</tr>
+<tr>
+<td align="right">8</td>
+<td align="right">2.35</td>
+<td align="right">8.09</td>
+<td align="right">205</td>
+<td align="right">2.61</td>
+<td align="right">7.00</td>
+<td align="right">55</td>
+</tr>
+</tbody></table></div>
+<p>学習前の Cohere の CER は、FLEURS で2.27%、JVS で5.51%であった。条件10の強さ5では、FLEURS は2.26%と学習前とほぼ同じ水準で、JVS は6.46%と学習前より約1ポイント高かった。</p>
+<h3>9.4 誤検出の内訳</h3>
+<p>条件10、強さ5の誤検出49回を分類した。</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th>種類</th>
+<th align="right">回数</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>一般の語が用語になった</td>
+<td align="right">21</td>
+</tr>
+<tr>
+<td>長い用語の一部だけが合った</td>
+<td align="right">14</td>
+</tr>
+<tr>
+<td>別の用語になった</td>
+<td align="right">11</td>
+</tr>
+<tr>
+<td>何も言っていない所に挿入された</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td>採点側の問題</td>
+<td align="right">1</td>
+</tr>
+</tbody></table></div>
+<h2 id="s10">10. ビーム幅</h2>
+<p>条件10、ステップ600、強さ5、464本。時間は、Colab の L4 で464本を認識した合計時間である。</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th align="right">ビーム幅</th>
+<th align="right">CER</th>
+<th align="right">再現率</th>
+<th align="right">適合率</th>
+<th align="right">誤検出</th>
+<th align="right">時間（秒）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">1</td>
+<td align="right">13.19</td>
+<td align="right">76.7</td>
+<td align="right">94.2</td>
+<td align="right">36</td>
+<td align="right">81</td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td align="right">11.81</td>
+<td align="right">83.3</td>
+<td align="right">93.4</td>
+<td align="right">45</td>
+<td align="right">88</td>
+</tr>
+<tr>
+<td align="right"><strong>3</strong></td>
+<td align="right"><strong>11.33</strong></td>
+<td align="right"><strong>85.3</strong></td>
+<td align="right"><strong>93.0</strong></td>
+<td align="right"><strong>49</strong></td>
+<td align="right"><strong>91</strong></td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td align="right">11.17</td>
+<td align="right">85.9</td>
+<td align="right">92.4</td>
+<td align="right">54</td>
+<td align="right">92</td>
+</tr>
+<tr>
+<td align="right">5</td>
+<td align="right">12.65</td>
+<td align="right">85.7</td>
+<td align="right">92.5</td>
+<td align="right">53</td>
+<td align="right">109</td>
+</tr>
+<tr>
+<td align="right">6</td>
+<td align="right">12.39</td>
+<td align="right">86.2</td>
+<td align="right">92.7</td>
+<td align="right">52</td>
+<td align="right">111</td>
+</tr>
+<tr>
+<td align="right">7</td>
+<td align="right">10.87</td>
+<td align="right">86.6</td>
+<td align="right">92.8</td>
+<td align="right">51</td>
+<td align="right">98</td>
+</tr>
+<tr>
+<td align="right">8</td>
+<td align="right">10.90</td>
+<td align="right">87.1</td>
+<td align="right">92.7</td>
+<td align="right">52</td>
+<td align="right">100</td>
+</tr>
+<tr>
+<td align="right">9</td>
+<td align="right">10.70</td>
+<td align="right">87.5</td>
+<td align="right">92.8</td>
+<td align="right">52</td>
+<td align="right">102</td>
+</tr>
+<tr>
+<td align="right">10</td>
+<td align="right">10.72</td>
+<td align="right">87.6</td>
+<td align="right">92.5</td>
+<td align="right">54</td>
+<td align="right">104</td>
+</tr>
+</tbody></table></div>
+<figure><a href="figures/fig6_beam.png"><img src="figures/fig6_beam.png" alt="ビーム幅と、CER、再現率" width="720" loading="lazy"></a><figcaption>図6：ビーム幅と CER、用語の再現率。条件10、ステップ600、強さ5。</figcaption></figure>
+<p>幅5と6では、1本の録音で同じ語句を繰り返す出力が生じ、約40文字の発話に対して291文字が出力された。この1本だけで CER が約1.5ポイント上がった。</p>
+<p>ビーム幅は3を採用した。幅7以上では幅3より CER が低く、再現率も高かった。最終候補の幅3と7を比べると、幅7では CER が0.46ポイント下がり、処理時間は91秒から98秒に延びた。条件19および FLEURS・JVS では幅3を使った。</p>
+<p>9.2節の条件10・強さ5と本章のビーム幅3は、同じ設定で別々に測定した。CER はそれぞれ11.31%と11.33%、用語の再現率は85.0%と85.3%であった。</p>
+<h2 id="s11">11. 主なモデルの比較とデータ拡張の結果</h2>
+<p>筆者の録音464本、ビーム幅3。条件10と19は9.2節の強さ5の測定値を示す。右端の2列は FLEURS 650本と JVS 1,399本での CER である。CER、再現率、適合率の単位は%である。</p>
+<figure><a href="figures/fig7_overall.png"><img src="figures/fig7_overall.png" alt="主なモデルの CER と再現率" width="720" loading="lazy"></a><figcaption>図7：データ拡張の追加実験を除く主なモデルの比較。464本、ビーム幅3。青が採用した2つのモデルである。</figcaption></figure>
+<div class="t"><table>
+<thead>
+<tr>
+<th>モデル</th>
+<th align="right">biasing の強さ</th>
+<th align="right">CER</th>
+<th align="right">再現率</th>
+<th align="right">適合率</th>
+<th align="right">誤検出</th>
+<th align="right">FLEURS CER</th>
+<th align="right">JVS CER</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Whisper large-v3</td>
+<td align="right">0</td>
+<td align="right">32.25</td>
+<td align="right">38.4</td>
+<td align="right">96.1</td>
+<td align="right">12</td>
+<td align="right">4.44 ※1</td>
+<td align="right">7.55</td>
+</tr>
+<tr>
+<td>Whisper 12/28版</td>
+<td align="right">0</td>
+<td align="right">21.27</td>
+<td align="right">66.2</td>
+<td align="right">93.9</td>
+<td align="right">33</td>
+<td align="right">8.03</td>
+<td align="right">9.39</td>
+</tr>
+<tr>
+<td>Whisper 12/28版</td>
+<td align="right">2</td>
+<td align="right">20.26</td>
+<td align="right">73.6</td>
+<td align="right">91.7</td>
+<td align="right">51</td>
+<td align="right">8.17</td>
+<td align="right">9.47</td>
+</tr>
+<tr>
+<td>Whisper 12/29版A</td>
+<td align="right">0</td>
+<td align="right">21.04</td>
+<td align="right">65.8</td>
+<td align="right">92.9</td>
+<td align="right">38</td>
+<td align="right">4.12</td>
+<td align="right">7.42</td>
+</tr>
+<tr>
+<td>Whisper 12/29版A</td>
+<td align="right">2</td>
+<td align="right">20.94</td>
+<td align="right">73.2</td>
+<td align="right">90.6</td>
+<td align="right">58</td>
+<td align="right">4.28</td>
+<td align="right">7.44</td>
+</tr>
+<tr>
+<td>Whisper 12/29版B</td>
+<td align="right">0</td>
+<td align="right">21.08</td>
+<td align="right">62.9</td>
+<td align="right">94.1</td>
+<td align="right">30</td>
+<td align="right">4.47 ※1</td>
+<td align="right">※2</td>
+</tr>
+<tr>
+<td>Cohere 2B 学習なし</td>
+<td align="right">0</td>
+<td align="right">22.96</td>
+<td align="right">46.5</td>
+<td align="right">97.5</td>
+<td align="right">9</td>
+<td align="right">2.27</td>
+<td align="right">5.51</td>
+</tr>
+<tr>
+<td>Cohere 2B 学習なし</td>
+<td align="right">2</td>
+<td align="right">21.57</td>
+<td align="right">55.1</td>
+<td align="right">97.2</td>
+<td align="right">12</td>
+<td align="right">2.27</td>
+<td align="right">5.50</td>
+</tr>
+<tr>
+<td><strong>Cohere 条件10</strong></td>
+<td align="right">5</td>
+<td align="right"><strong>11.31</strong></td>
+<td align="right"><strong>85.0</strong></td>
+<td align="right">93.0</td>
+<td align="right">49</td>
+<td align="right">2.26</td>
+<td align="right">6.46</td>
+</tr>
+<tr>
+<td><strong>Cohere 条件19</strong></td>
+<td align="right">5</td>
+<td align="right"><strong>11.52</strong></td>
+<td align="right"><strong>85.8</strong></td>
+<td align="right">92.4</td>
+<td align="right">54</td>
+<td align="right">2.44</td>
+<td align="right">6.81</td>
+</tr>
+<tr>
+<td>Cohere 条件10＋データ拡張（11.1節）</td>
+<td align="right">5</td>
+<td align="right">10.79</td>
+<td align="right">86.5</td>
+<td align="right">92.5</td>
+<td align="right">53</td>
+<td align="right">2.31</td>
+<td align="right">6.63</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li>※1 この表の FLEURS 列では、印のある値は CTranslate2、それ以外は Transformers で測定した。同じモデルでも2つの環境で約0.4ポイントの差がある。6章の FLEURS の値はすべて CTranslate2 による。</li>
+<li>※2 12/29版Bは、JVS の評価用の囁き声200本を学習にも使用したため、JVS の CER は表から除いた。</li>
+<li>Whisper で contextual biasing を使った行は、いずれも強さ2である。</li>
+</ul>
+<h3>11.1 合成音声に雑音と残響を加えた実験（Data Augmentation）</h3>
+<p>サークルで、合成音声と実際の録音では背景音や部屋の響きが違うとの指摘を受けた。条件10の学習用音声を一部加工し、実際の録音でも誤りが減るかを調べた。8章の24条件とは別に、条件10と同じ設定で1回学習した。</p>
+<p><strong>学習用の音声をどう変えたか</strong></p>
+<p>合成音声10,082本のうち4,848本（48.1%）を加工した音声に差し替えた。残り5,234本と FLEURS 1,589本はそのまま使った。雑音と残響の両方を加える場合は、先に残響を付けてから雑音を重ねた。声と雑音の音量差は、人の耳の感度に合わせた補正（A特性）を使って測った。差が小さいほど声に対して雑音が大きい。</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th>話し方</th>
+<th align="right">雑音のみ</th>
+<th align="right">残響のみ</th>
+<th align="right">両方</th>
+<th align="right">加工した本数</th>
+<th align="right">声と雑音の音量差</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>普通</td>
+<td align="right">1,189</td>
+<td align="right">1,184</td>
+<td align="right">1,186</td>
+<td align="right">3,559</td>
+<td align="right">5〜25 dB</td>
+</tr>
+<tr>
+<td>早口</td>
+<td align="right">320</td>
+<td align="right">322</td>
+<td align="right">315</td>
+<td align="right">957</td>
+<td align="right">10〜25 dB</td>
+</tr>
+<tr>
+<td>囁き</td>
+<td align="right">112</td>
+<td align="right">109</td>
+<td align="right">111</td>
+<td align="right">332</td>
+<td align="right">15〜25 dB</td>
+</tr>
+<tr>
+<td>合計</td>
+<td align="right">1,621</td>
+<td align="right">1,615</td>
+<td align="right">1,612</td>
+<td align="right">4,848</td>
+<td align="right">—</td>
+</tr>
+</tbody></table></div>
+<p><strong>筆者の録音464本</strong></p>
+<p>条件10とそろえてステップ600、ビーム幅3で比較した。以下の表では CER、再現率、適合率を百分率で示す。</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th>学習時の加工</th>
+<th align="right">用語への加点の強さ</th>
+<th align="right">CER</th>
+<th align="right">再現率</th>
+<th align="right">適合率</th>
+<th align="right">誤検出（回）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>なし（再測定）</td>
+<td align="right">0</td>
+<td align="right">11.79</td>
+<td align="right">73.6</td>
+<td align="right">95.7</td>
+<td align="right">25</td>
+</tr>
+<tr>
+<td>あり</td>
+<td align="right">0</td>
+<td align="right">11.45</td>
+<td align="right">74.9</td>
+<td align="right">95.2</td>
+<td align="right">29</td>
+</tr>
+<tr>
+<td>なし（9.2節）</td>
+<td align="right">5</td>
+<td align="right">11.31</td>
+<td align="right">85.0</td>
+<td align="right">93.0</td>
+<td align="right">49</td>
+</tr>
+<tr>
+<td>あり</td>
+<td align="right">5</td>
+<td align="right">10.79</td>
+<td align="right">86.5</td>
+<td align="right">92.5</td>
+<td align="right">53</td>
+</tr>
+</tbody></table></div>
+<p>加点なしでは、両モデルを手元の同じ環境で測った。加工すると、誤った文字は2,065文字から2,007文字に減り、正しく認識した用語は761回中560回から570回に増えた。誤検出も4回増えた。加工なしの値が9.2節と少し違うのは、ここで測り直したためである。</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th>加点なしの録音別内訳</th>
+<th align="right">加工なし CER</th>
+<th align="right">加工あり CER</th>
+<th align="right">正しく認識した用語（加工なし → あり）</th>
+<th align="right">誤検出（加工なし → あり）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>最初の231本</td>
+<td align="right">13.18</td>
+<td align="right">12.59</td>
+<td align="right">316 → 320（全412回）</td>
+<td align="right">11 → 12</td>
+</tr>
+<tr>
+<td>追加の233本</td>
+<td align="right">10.30</td>
+<td align="right">10.24</td>
+<td align="right">244 → 250（全349回）</td>
+<td align="right">14 → 17</td>
+</tr>
+</tbody></table></div>
+<p>強さ5では、加工ありで761回中658回の用語を正しく認識した。9.2節の加工なしの結果と比べて CER は0.52ポイント低く、再現率は1.5ポイント高かった。</p>
+<p><strong>学習の途中での変化</strong></p>
+<p>加工ありの全15時点を、用語への加点なしで測った。CER が最も低かったのはステップ550である。上の比較では、加工なしと同じステップ600を使った。</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th align="right">ステップ</th>
+<th align="right">CER</th>
+<th align="right">正しく認識した用語（761回中）</th>
+<th align="right">再現率</th>
+<th align="right">適合率</th>
+<th align="right">誤検出（回）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">50</td>
+<td align="right">13.41</td>
+<td align="right">480</td>
+<td align="right">63.1</td>
+<td align="right">96.0</td>
+<td align="right">20</td>
+</tr>
+<tr>
+<td align="right">100</td>
+<td align="right">12.84</td>
+<td align="right">494</td>
+<td align="right">64.9</td>
+<td align="right">95.7</td>
+<td align="right">22</td>
+</tr>
+<tr>
+<td align="right">150</td>
+<td align="right">12.04</td>
+<td align="right">526</td>
+<td align="right">69.1</td>
+<td align="right">95.3</td>
+<td align="right">26</td>
+</tr>
+<tr>
+<td align="right">200</td>
+<td align="right">12.24</td>
+<td align="right">533</td>
+<td align="right">70.0</td>
+<td align="right">95.2</td>
+<td align="right">27</td>
+</tr>
+<tr>
+<td align="right">250</td>
+<td align="right">11.84</td>
+<td align="right">535</td>
+<td align="right">70.3</td>
+<td align="right">95.2</td>
+<td align="right">27</td>
+</tr>
+<tr>
+<td align="right">300</td>
+<td align="right">12.20</td>
+<td align="right">545</td>
+<td align="right">71.6</td>
+<td align="right">95.8</td>
+<td align="right">24</td>
+</tr>
+<tr>
+<td align="right">350</td>
+<td align="right">11.84</td>
+<td align="right">558</td>
+<td align="right">73.3</td>
+<td align="right">95.2</td>
+<td align="right">28</td>
+</tr>
+<tr>
+<td align="right">400</td>
+<td align="right">11.66</td>
+<td align="right">558</td>
+<td align="right">73.3</td>
+<td align="right">95.5</td>
+<td align="right">26</td>
+</tr>
+<tr>
+<td align="right">450</td>
+<td align="right">11.94</td>
+<td align="right">563</td>
+<td align="right">74.0</td>
+<td align="right">94.9</td>
+<td align="right">30</td>
+</tr>
+<tr>
+<td align="right">500</td>
+<td align="right">11.52</td>
+<td align="right">562</td>
+<td align="right">73.9</td>
+<td align="right">96.4</td>
+<td align="right">21</td>
+</tr>
+<tr>
+<td align="right">550</td>
+<td align="right">11.30</td>
+<td align="right">576</td>
+<td align="right">75.7</td>
+<td align="right">95.4</td>
+<td align="right">28</td>
+</tr>
+<tr>
+<td align="right">600</td>
+<td align="right">11.45</td>
+<td align="right">570</td>
+<td align="right">74.9</td>
+<td align="right">95.2</td>
+<td align="right">29</td>
+</tr>
+<tr>
+<td align="right">650</td>
+<td align="right">11.43</td>
+<td align="right">575</td>
+<td align="right">75.6</td>
+<td align="right">95.4</td>
+<td align="right">28</td>
+</tr>
+<tr>
+<td align="right">700</td>
+<td align="right">11.44</td>
+<td align="right">572</td>
+<td align="right">75.2</td>
+<td align="right">95.2</td>
+<td align="right">29</td>
+</tr>
+<tr>
+<td align="right">730</td>
+<td align="right">11.37</td>
+<td align="right">573</td>
+<td align="right">75.3</td>
+<td align="right">95.3</td>
+<td align="right">28</td>
+</tr>
+</tbody></table></div>
+<p><strong>学習に使っていない合成音声875本</strong></p>
+<p>875本をそれぞれ、元の音声と、雑音や残響を加えた5種類の音声の計6条件で評価した。雑音や残響には学習時とは別のものを使った。両モデルともステップ600、ビーム幅3、加点なしで測った。用語は延べ1,475回出てくる。</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th>評価音声</th>
+<th align="right">加工なしで学習したモデルの CER</th>
+<th align="right">加工ありで学習したモデルの CER</th>
+<th align="right">再現率（なし → あり）</th>
+<th align="right">誤検出（なし → あり）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>元の音声</td>
+<td align="right">1.95</td>
+<td align="right">1.96</td>
+<td align="right">98.9 → 98.9</td>
+<td align="right">2 → 2</td>
+</tr>
+<tr>
+<td>雑音（15 dB）</td>
+<td align="right">1.86</td>
+<td align="right">1.78</td>
+<td align="right">98.5 → 98.6</td>
+<td align="right">4 → 3</td>
+</tr>
+<tr>
+<td>雑音（10 dB）</td>
+<td align="right">2.10</td>
+<td align="right">1.90</td>
+<td align="right">97.8 → 98.4</td>
+<td align="right">4 → 3</td>
+</tr>
+<tr>
+<td>雑音（5 dB）</td>
+<td align="right">2.39</td>
+<td align="right">2.16</td>
+<td align="right">96.4 → 96.9</td>
+<td align="right">4 → 3</td>
+</tr>
+<tr>
+<td>残響</td>
+<td align="right">1.96</td>
+<td align="right">1.92</td>
+<td align="right">98.6 → 98.8</td>
+<td align="right">2 → 3</td>
+</tr>
+<tr>
+<td>雑音（10 dB）と残響</td>
+<td align="right">2.26</td>
+<td align="right">2.24</td>
+<td align="right">96.0 → 96.5</td>
+<td align="right">7 → 6</td>
+</tr>
+</tbody></table></div>
+<p>加工して学習したモデルは、雑音や残響を加えた5種類すべてで CER が低かった。差が最も大きかったのは雑音が強い5 dBの条件で、2.39%から2.16%に下がった。元の音声では1.95%から1.96%に上がった。</p>
+<p><strong>一般の日本語音声</strong></p>
+<p>加工なしの値は9.3節の条件10のもの、加工ありは今回の測定値である。誤検出は2,049本の合計である。</p>
+<div class="t"><table>
+<thead>
+<tr>
+<th>学習時の加工</th>
+<th align="right">加点の強さ</th>
+<th align="right">FLEURS 650本 CER</th>
+<th align="right">JVS 1,399本 CER</th>
+<th align="right">誤検出（回）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>なし</td>
+<td align="right">0</td>
+<td align="right">2.15</td>
+<td align="right">6.31</td>
+<td align="right">9</td>
+</tr>
+<tr>
+<td>あり</td>
+<td align="right">0</td>
+<td align="right">2.17</td>
+<td align="right">6.49</td>
+<td align="right">10</td>
+</tr>
+<tr>
+<td>なし</td>
+<td align="right">5</td>
+<td align="right">2.26</td>
+<td align="right">6.46</td>
+<td align="right">19</td>
+</tr>
+<tr>
+<td>あり</td>
+<td align="right">5</td>
+<td align="right">2.31</td>
+<td align="right">6.63</td>
+<td align="right">20</td>
+</tr>
+</tbody></table></div>
+<p>一般の音声では、加点の有無にかかわらず、加工ありの方が両データセットで CER が高かった。加工ありの JVS を話し方別に見ると、普通の声と囁き声の CER は、加点なしでそれぞれ6.46%、6.70%、強さ5で6.61%、6.72%だった。</p>
+<h2 id="s12">12. 考察</h2>
+<p><strong>データ拡張の効果は評価音声によって違った。</strong> 加点なしで比べると、筆者の録音では文字の誤りが58文字減った。そのうち53文字は最初の231本で減った分だった。雑音や残響を加えた合成音声でも誤りが減ったが、一般の読み上げ音声では CER が上がった。</p>
+<p><strong>合成音声だけで追加学習した条件でも、用語の再現率が上がった。</strong> 条件02では、筆者の録音464本で用語の再現率が学習前の46.5%から73.9%に上がり、CER は22.96%から11.90%に下がった。一方、FLEURS の CER は上がった。これに対し、合成音声に FLEURS を混ぜた条件10では、FLEURS の CER は学習前に近い値だった。</p>
+<p><strong>モデルと学習対象によって、筆者の録音での CER に差があった。</strong> 合成音声だけで追加学習し、contextual biasing を使わずに464本を評価したところ、デコーダーだけを学習した Whisper 12/28版と Cohere の条件01では、CER はそれぞれ21.27%と14.63%だった。一方、Cohere でエンコーダーも学習した条件02では11.90%だった。チェックポイントは、Whisper では6.1節、Cohere では8.3節の方法で選んだ。</p>
+<p><strong>合成音声だけで追加学習した条件01と02を比べると、エンコーダーにも LoRA を適用した条件02の方が、筆者の録音での CER が低かった。</strong> 2.4節の Zheng ら（2021）と Tran ら（2025）の実験では、合成音声だけで追加学習した際、エンコーダーを固定した方が WER が低かった。一方、本報告では条件01と02のどちらでも元の重みをすべて固定し、条件01ではデコーダーだけに、条件02ではエンコーダーとデコーダーの両方に LoRA を適用した。</p>
+<p><strong>実際の録音では合成音声より CER が高かった。</strong> 条件10の CER は、学習に使っていない合成音声875本で約1.9%、録音464本で約11.8%である。声と無音の部分の音量差は、学習用の合成音声で43〜67 dB、録音で24〜29 dBだった。</p>
+<p><strong>用語の再現率が上がる一方で、誤検出も増えた。</strong> 条件10で contextual biasing の強さを0から5にすると、再現率は74.0%から85.0%に上がり、誤検出は24回から49回に増えた。このとき、CER は11.81%から11.31%に下がった。</p>
+<h2 id="s13">参考文献・使用した資源</h2>
+<h3>論文</h3>
+<ul>
+<li>Bajo, Fukukawa, Morita, Ogasawara (2024), <a href="https://arxiv.org/abs/2412.10705">Efficient Adaptation of Multilingual Models for Japanese ASR</a></li>
+<li>Conneau et al. (2022), <a href="https://arxiv.org/abs/2205.12446">FLEURS: Few-shot Learning Evaluation of Universal Representations of Speech</a></li>
+<li>Hu et al. (2021), <a href="https://arxiv.org/abs/2106.09685">LoRA: Low-Rank Adaptation of Large Language Models</a></li>
+<li>Jogi et al. (2025), <a href="https://arxiv.org/abs/2502.11572">Improving Rare-Word Recognition of Whisper in Zero-Shot Settings</a></li>
+<li>Joshi, Singh (2022), <a href="https://arxiv.org/abs/2206.13240">A Simple Baseline for Domain Adaptation in End to End ASR Systems Using Synthetic Data</a></li>
+<li>Kumar et al. (2026), <a href="https://arxiv.org/abs/2607.08409">When Synthetic Speech Is All You Have: Better Call GRPO</a></li>
+<li>Kwok, Yip (2025), <a href="https://arxiv.org/abs/2509.09196">Efficient Trie-based Biasing using K-step Prediction for Rare Word Recognition</a></li>
+<li>Minixhofer, Klejch, Bell (2024), <a href="https://arxiv.org/abs/2410.12279">Beyond Oversmoothing: Evaluating DDPM and MSE for Scalable Speech Synthesis in ASR</a></li>
+<li>Nguyen et al. (2024), <a href="https://aclanthology.org/2024.sigdial-1.42/">Improving Speech Recognition with Jargon Injection</a>（SIGDIAL 2024）</li>
+<li>Ogun, Colotte, Vincent (2025), <a href="https://arxiv.org/abs/2503.08954">An Exhaustive Evaluation of TTS- and VC-based Data Augmentation for ASR</a></li>
+<li>Pundak et al. (2018), <a href="https://arxiv.org/abs/1808.02480">Deep context: end-to-end contextual speech recognition</a></li>
+<li>Radford et al. (2022), <a href="https://arxiv.org/abs/2212.04356">Robust Speech Recognition via Large-Scale Weak Supervision</a>（Whisper）</li>
+<li>Rosenberg et al. (2019), <a href="https://arxiv.org/abs/1909.11699">Speech Recognition with Augmented Synthesized Speech</a></li>
+<li>Su et al. (2024), <a href="https://arxiv.org/abs/2406.02925">Task Arithmetic can Mitigate Synthetic-to-Real Gap in Automatic Speech Recognition</a></li>
+<li>Sun, Zheng, Zhang, Woodland (2023), <a href="https://arxiv.org/abs/2306.01942">Can Contextual Biasing Remain Effective with Whisper and GPT-2?</a></li>
+<li>Takamichi et al. (2019), <a href="https://arxiv.org/abs/1908.06248">JVS corpus: free Japanese multi-speaker voice corpus</a></li>
+<li>Tran et al. (2025), <a href="https://arxiv.org/abs/2501.12501">A Domain Adaptation Framework for Speech Recognition Systems with Only Synthetic data</a></li>
+<li>Yamashita et al. (2026), <a href="https://arxiv.org/abs/2603.16920">Synthetic Data Domain Adaptation for ASR via LLM-based Text and Phonetic Respelling Augmentation</a></li>
+<li>Zhao et al. (2019), <a href="https://www.isca-archive.org/interspeech_2019/zhao19d_interspeech.html">Shallow-Fusion End-to-End Contextual Biasing</a>（Interspeech 2019）</li>
+<li>Zheng, Liu, Gunceler, Willett (2021), <a href="https://arxiv.org/abs/2011.11564">Using Synthetic Audio to Improve The Recognition of Out-Of-Vocabulary Words in End-To-End ASR Systems</a>（改訂版）</li>
+</ul>
+<h3>音声認識モデル</h3>
+<ul>
+<li><a href="https://huggingface.co/openai/whisper-large-v3">Whisper large-v3</a>（<a href="https://github.com/openai/whisper">GitHub</a>）：3章と6章の元のモデル</li>
+<li><a href="https://huggingface.co/CohereLabs/cohere-transcribe-2.0">Cohere Transcribe 2</a>（2B）：8.1節で比較し、8.2節以降の追加学習に使用</li>
+<li><a href="https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano">Cohere Transcribe 2 Nano</a>（450M）：8.1節で追加学習せずに比較</li>
+<li><a href="https://github.com/simulacra-inc/chibi-asr">chibi-asr</a>（<a href="https://huggingface.co/simulacra-inc/chibi-asr">Hugging Face</a>）：7章</li>
+<li><a href="https://github.com/dkaraush/tinyasr">tinyasr</a>：7章</li>
+<li><a href="https://huggingface.co/third-intelligence/Haas-ja-v1.5">Haas-ja-v1.5</a>（<a href="https://github.com/third-intelligence/Haas-ASR">GitHub</a>）：7章</li>
+</ul>
+<h3>音声合成と、合成音声の検査</h3>
+<ul>
+<li><a href="https://github.com/Aratako/Irodori-TTS">Irodori-TTS</a>：<a href="https://huggingface.co/Aratako/Irodori-TTS-500M-v2-VoiceDesign">v2 VoiceDesign</a> と <a href="https://huggingface.co/Aratako/Irodori-TTS-500M-v3">v3 base</a></li>
+<li><a href="https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim">Semantic-DACVAE-Japanese-32dim</a>：5.2節の音声合成で使った音声コーデック</li>
+<li><a href="https://huggingface.co/Systran/faster-whisper-large-v3">faster-whisper-large-v3</a>：合成した見本の補助検査</li>
+<li><a href="https://huggingface.co/prj-beatrice/japanese-hubert-base-phoneme-ctc">japanese-hubert-base-phoneme-ctc</a>：音素の CTC 強制アライメント</li>
+<li><a href="https://github.com/r9y9/pyopenjtalk">pyopenjtalk</a>：合成した見本の補助検査と4.2節の用語の採点で、文から読みを取得</li>
+</ul>
+<h3>音声データ</h3>
+<ul>
+<li><a href="https://huggingface.co/datasets/google/fleurs">FLEURS</a></li>
+<li><a href="https://sites.google.com/site/shinnosuketakamichi/research-topics/jvs_corpus">JVS corpus</a></li>
+</ul>
+<h3>データの準備・学習・認識に使ったソフトウェア</h3>
+<ul>
+<li><a href="https://github.com/scipy/scipy">SciPy</a>：3章の用語の出現回数の調整と5章の音声合成に使う声の割り当て</li>
+<li><a href="https://github.com/numpy/numpy">NumPy</a>、<a href="https://github.com/bastibe/python-soundfile">SoundFile</a>、<a href="https://github.com/PyAV-Org/PyAV">PyAV</a>：音声の読み込みと配列処理</li>
+<li><a href="https://github.com/huggingface/huggingface_hub">Hugging Face Hub</a>、<a href="https://github.com/huggingface/datasets">Datasets</a>：モデルやデータの取得</li>
+<li><a href="https://github.com/pytorch/pytorch">PyTorch</a>、<a href="https://github.com/huggingface/transformers">Transformers</a>、<a href="https://github.com/huggingface/peft">PEFT</a>：モデルの読み込みと追加学習</li>
+<li><a href="https://github.com/huggingface/accelerate">Accelerate</a>、<a href="https://github.com/safetensors/safetensors">Safetensors</a>：学習前のモデルの検査と重みの読み込み</li>
+<li><a href="https://github.com/iver56/audiomentations">audiomentations</a>：6章の Whisper の学習時に使った音声加工</li>
+<li><a href="https://github.com/SYSTRAN/faster-whisper">faster-whisper</a>、<a href="https://github.com/OpenNMT/CTranslate2">CTranslate2</a>：Whisper の認識</li>
+<li><a href="https://colab.research.google.com">Google Colab</a>：学習と認識の実行環境</li>
+</ul>
+<h3>学習設定の参考資料</h3>
+<ul>
+<li><a href="https://github.com/axolotl-ai-cloud/axolotl">Axolotl</a> の <a href="https://github.com/axolotl-ai-cloud/axolotl/blob/main/examples/cohere-transcribe-2/cohere-transcribe-2-lora.yaml">Cohere Transcribe 2 用の設定例</a>：8.2節の学習設定</li>
+</ul>
+<h3>推論エンジンの調査</h3>
+<ul>
+<li><a href="https://github.com/SoundsGoodAI/fast-gpu-asr">fast-gpu-asr</a>（Cohere での対応方式は貪欲法）</li>
+</ul>
+<p>録音、書き起こし、合成音声、学習済みの重み、用語の一覧は公開していない。本報告には集計値だけを載せている。</p>
+</main>
+</body>
+</html>
