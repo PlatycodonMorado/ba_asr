@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="270" viewBox="0 0 700 270" role="img" aria-labelledby="title" font-family="BIZ UDPGothic,Hiragino Sans,Noto Sans JP,Yu Gothic,sans-serif">
+<title id="title">用語の再現率と文字誤り率の比較</title>
+<rect width="700" height="270" fill="#fff"/>
+<text x="8.00" y="32.00" text-anchor="start" font-size="20" fill="#191919" font-weight="600">モデル</text>
+<text x="317.00" y="32.00" text-anchor="middle" font-size="21" fill="#191919" font-weight="650">用語の再現率</text>
+<text x="198.00" y="73.00" text-anchor="middle" font-size="18" fill="#555" font-weight="400">0</text>
+<line x1="198.00" y1="83.00" x2="198.00" y2="239.00" stroke="#555" stroke-width="1"/>
+<text x="269.00" y="73.00" text-anchor="middle" font-size="18" fill="#555" font-weight="400">50</text>
+<line x1="269.00" y1="83.00" x2="269.00" y2="239.00" stroke="#d6d6d6" stroke-width="1"/>
+<text x="340.00" y="73.00" text-anchor="middle" font-size="18" fill="#555" font-weight="400">100</text>
+<line x1="340.00" y1="83.00" x2="340.00" y2="239.00" stroke="#d6d6d6" stroke-width="1"/>
+<text x="569.00" y="32.00" text-anchor="middle" font-size="21" fill="#191919" font-weight="650">一般の文字誤り率</text>
+<text x="450.00" y="73.00" text-anchor="middle" font-size="18" fill="#555" font-weight="400">0</text>
+<line x1="450.00" y1="83.00" x2="450.00" y2="239.00" stroke="#555" stroke-width="1"/>
+<text x="521.00" y="73.00" text-anchor="middle" font-size="18" fill="#555" font-weight="400">5</text>
+<line x1="521.00" y1="83.00" x2="521.00" y2="239.00" stroke="#d6d6d6" stroke-width="1"/>
+<text x="592.00" y="73.00" text-anchor="middle" font-size="18" fill="#555" font-weight="400">10</text>
+<line x1="592.00" y1="83.00" x2="592.00" y2="239.00" stroke="#d6d6d6" stroke-width="1"/>
+<line x1="8.00" y1="46.00" x2="692.00" y2="46.00" stroke="#191919" stroke-width="1"/>
+<text x="8.00" y="117.00" text-anchor="start" font-size="19" fill="#191919" font-weight="400">12月28日版</text>
+<line x1="198.00" y1="110.00" x2="299.96" y2="110.00" stroke="#267be6" stroke-width="19"/>
+<text x="437.00" y="117.00" text-anchor="end" font-size="20" fill="#191919" font-weight="400">71.8%</text>
+<line x1="450.00" y1="110.00" x2="559.06" y2="110.00" stroke="#555" stroke-width="19"/>
+<text x="689.00" y="117.00" text-anchor="end" font-size="20" fill="#191919" font-weight="400">7.68%</text>
+<text x="8.00" y="169.00" text-anchor="start" font-size="19" fill="#191919" font-weight="400">12月29日版A</text>
+<line x1="198.00" y1="162.00" x2="296.26" y2="162.00" stroke="#267be6" stroke-width="19"/>
+<text x="437.00" y="169.00" text-anchor="end" font-size="20" fill="#191919" font-weight="400">69.2%</text>
+<line x1="450.00" y1="162.00" x2="514.47" y2="162.00" stroke="#555" stroke-width="19"/>
+<text x="689.00" y="169.00" text-anchor="end" font-size="20" fill="#191919" font-weight="400">4.54%</text>
+<text x="8.00" y="221.00" text-anchor="start" font-size="19" fill="#191919" font-weight="400">12月29日版B</text>
+<line x1="198.00" y1="214.00" x2="293.42" y2="214.00" stroke="#267be6" stroke-width="19"/>
+<text x="437.00" y="221.00" text-anchor="end" font-size="20" fill="#191919" font-weight="400">67.2%</text>
+<line x1="450.00" y1="214.00" x2="513.47" y2="214.00" stroke="#555" stroke-width="19"/>
+<text x="689.00" y="221.00" text-anchor="end" font-size="20" fill="#191919" font-weight="400">4.47%</text>
+<line x1="8.00" y1="249.00" x2="692.00" y2="249.00" stroke="#555" stroke-width="1"/>
+</svg>

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="254" viewBox="0 0 700 254" font-family="BIZ UDPGothic,Hiragino Sans,Noto Sans JP,Yu Gothic,sans-serif" role="img" aria-labelledby="description">
+<title id="description">星の塔と星の党。文字では塔と党が1文字異なり、読みはどちらもほしのとう。</title>
+<rect width="700" height="254" fill="#fff"/>
+<text x="250" y="34" fill="#555" font-size="21" font-weight="400" text-anchor="middle">文字を比べる</text>
+<text x="530" y="34" fill="#555" font-size="21" font-weight="400" text-anchor="middle">読みを比べる</text>
+<path d="M146 49H354" fill="none" stroke="#555" stroke-width="1.5"/>
+<path d="M393 49H667" fill="none" stroke="#555" stroke-width="1.5"/>
+<text x="73" y="98" fill="#191919" font-size="22" font-weight="700" text-anchor="middle">正解</text>
+<text x="199" y="98" fill="#191919" font-size="24" font-weight="700" text-anchor="middle">星</text>
+<text x="250" y="98" fill="#191919" font-size="24" font-weight="700" text-anchor="middle">の</text>
+<text x="301" y="98" fill="#aa470f" font-size="24" font-weight="700" text-anchor="middle">塔</text>
+<path d="M287 105H315" fill="none" stroke="#aa470f" stroke-width="2"/>
+<text x="438" y="98" fill="#1757ac" font-size="24" font-weight="400" text-anchor="middle">ほ</text>
+<text x="484" y="98" fill="#1757ac" font-size="24" font-weight="400" text-anchor="middle">し</text>
+<text x="530" y="98" fill="#1757ac" font-size="24" font-weight="400" text-anchor="middle">の</text>
+<text x="576" y="98" fill="#1757ac" font-size="24" font-weight="400" text-anchor="middle">と</text>
+<text x="622" y="98" fill="#1757ac" font-size="24" font-weight="400" text-anchor="middle">う</text>
+<text x="73" y="162" fill="#191919" font-size="22" font-weight="700" text-anchor="middle">認識結果</text>
+<text x="199" y="162" fill="#191919" font-size="24" font-weight="700" text-anchor="middle">星</text>
+<text x="250" y="162" fill="#191919" font-size="24" font-weight="700" text-anchor="middle">の</text>
+<text x="301" y="162" fill="#aa470f" font-size="24" font-weight="700" text-anchor="middle">党</text>
+<path d="M287 169H315" fill="none" stroke="#aa470f" stroke-width="2"/>
+<text x="438" y="162" fill="#1757ac" font-size="24" font-weight="400" text-anchor="middle">ほ</text>
+<text x="484" y="162" fill="#1757ac" font-size="24" font-weight="400" text-anchor="middle">し</text>
+<text x="530" y="162" fill="#1757ac" font-size="24" font-weight="400" text-anchor="middle">の</text>
+<text x="576" y="162" fill="#1757ac" font-size="24" font-weight="400" text-anchor="middle">と</text>
+<text x="622" y="162" fill="#1757ac" font-size="24" font-weight="400" text-anchor="middle">う</text>
+<path d="M199 108v22" fill="none" stroke="#999" stroke-width="1.6"/>
+<path d="M250 108v22" fill="none" stroke="#999" stroke-width="1.6"/>
+<path d="M438 108v22" fill="none" stroke="#999" stroke-width="1.6"/>
+<path d="M484 108v22" fill="none" stroke="#999" stroke-width="1.6"/>
+<path d="M530 108v22" fill="none" stroke="#999" stroke-width="1.6"/>
+<path d="M576 108v22" fill="none" stroke="#999" stroke-width="1.6"/>
+<path d="M622 108v22" fill="none" stroke="#999" stroke-width="1.6"/>
+<path d="M295 111l12 17M307 111l-12 17" fill="none" stroke="#aa470f" stroke-width="2.2"/>
+<path d="M146 189H354" fill="none" stroke="#555" stroke-width="1.5"/>
+<path d="M393 189H667" fill="none" stroke="#555" stroke-width="1.5"/>
+<text x="250" y="229" fill="#aa470f" font-size="21" font-weight="700" text-anchor="middle">3文字中1文字の誤り</text>
+<text x="530" y="229" fill="#1757ac" font-size="21" font-weight="700" text-anchor="middle">用語1回の読みが一致</text>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="245" viewBox="0 0 700 245" font-family="BIZ UDPGothic,Hiragino Sans,Noto Sans JP,Yu Gothic,sans-serif" role="img" aria-labelledby="description">
+<title id="description">北門、南門、東門を1回ずつ使う場合でも、文の始まりと終わりを変えられる。</title>
+<rect width="700" height="245" fill="#fff"/>
+<text x="177" y="35" fill="#191919" font-size="22" font-weight="700" text-anchor="middle">同じ語尾を繰り返す</text>
+<text x="516" y="35" fill="#191919" font-size="22" font-weight="700" text-anchor="middle">地名の位置と語尾を変える</text>
+<path d="M24 52H330" fill="none" stroke="#191919" stroke-width="1.5"/>
+<path d="M363 52H669" fill="none" stroke="#191919" stroke-width="1.5"/>
+<text x="145" y="98" fill="#1757ac" font-size="24" font-weight="700" text-anchor="end">北門</text>
+<text x="150" y="98" fill="#191919" font-size="24" font-weight="400" text-anchor="start">で待って</text>
+<path d="M150 105H246" fill="none" stroke="#aa470f" stroke-width="2"/>
+<text x="510" y="98" fill="#1757ac" font-size="24" font-weight="700" text-anchor="middle">北門</text>
+<text x="540" y="98" fill="#191919" font-size="24" font-weight="400" text-anchor="start">から来た</text>
+<text x="145" y="153" fill="#1757ac" font-size="24" font-weight="700" text-anchor="end">南門</text>
+<text x="150" y="153" fill="#191919" font-size="24" font-weight="400" text-anchor="start">で待って</text>
+<path d="M150 160H246" fill="none" stroke="#aa470f" stroke-width="2"/>
+<text x="480" y="153" fill="#191919" font-size="24" font-weight="400" text-anchor="end">次は</text>
+<text x="510" y="153" fill="#1757ac" font-size="24" font-weight="700" text-anchor="middle">南門</text>
+<text x="145" y="208" fill="#1757ac" font-size="24" font-weight="700" text-anchor="end">東門</text>
+<text x="150" y="208" fill="#191919" font-size="24" font-weight="400" text-anchor="start">で待って</text>
+<path d="M150 215H246" fill="none" stroke="#aa470f" stroke-width="2"/>
+<text x="480" y="208" fill="#191919" font-size="24" font-weight="400" text-anchor="end">今</text>
+<text x="510" y="208" fill="#1757ac" font-size="24" font-weight="700" text-anchor="middle">東門</text>
+<text x="540" y="208" fill="#191919" font-size="24" font-weight="400" text-anchor="start">にいる</text>
+</svg>

@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="324" viewBox="0 0 700 324" font-family="BIZ UDPGothic,Hiragino Sans,Noto Sans JP,Yu Gothic,sans-serif" role="img" aria-labelledby="description">
+<title id="description">同じ入力に対する元の行列の出力と、ランクを絞って戻す二つの行列の出力に倍率を掛けた補正を足す。</title>
+<rect width="700" height="324" fill="#fff"/>
+<text x="169" y="37" fill="#191919" font-size="22" font-weight="700" text-anchor="middle">元の行列は固定</text>
+<text x="505" y="37" fill="#1757ac" font-size="22" font-weight="700" text-anchor="middle">補正用の二つの行列を更新</text>
+<path d="M44 53H295" fill="none" stroke="#191919" stroke-width="1.5"/>
+<path d="M362 53H647" fill="none" stroke="#1757ac" stroke-width="1.5"/>
+<path d="M130 78h-6v86h6 M208 78h6v86h-6" fill="none" stroke="#191919" stroke-width="1.6"/>
+<circle cx="134" cy="86" r="2.45" fill="#191919"/>
+<circle cx="134" cy="100" r="2.45" fill="#191919"/>
+<circle cx="134" cy="114" r="2.45" fill="#191919"/>
+<circle cx="134" cy="128" r="2.45" fill="#191919"/>
+<circle cx="134" cy="142" r="2.45" fill="#191919"/>
+<circle cx="134" cy="156" r="2.45" fill="#191919"/>
+<circle cx="148" cy="86" r="2.45" fill="#191919"/>
+<circle cx="148" cy="100" r="2.45" fill="#191919"/>
+<circle cx="148" cy="114" r="2.45" fill="#191919"/>
+<circle cx="148" cy="128" r="2.45" fill="#191919"/>
+<circle cx="148" cy="142" r="2.45" fill="#191919"/>
+<circle cx="148" cy="156" r="2.45" fill="#191919"/>
+<circle cx="162" cy="86" r="2.45" fill="#191919"/>
+<circle cx="162" cy="100" r="2.45" fill="#191919"/>
+<circle cx="162" cy="114" r="2.45" fill="#191919"/>
+<circle cx="162" cy="128" r="2.45" fill="#191919"/>
+<circle cx="162" cy="142" r="2.45" fill="#191919"/>
+<circle cx="162" cy="156" r="2.45" fill="#191919"/>
+<circle cx="176" cy="86" r="2.45" fill="#191919"/>
+<circle cx="176" cy="100" r="2.45" fill="#191919"/>
+<circle cx="176" cy="114" r="2.45" fill="#191919"/>
+<circle cx="176" cy="128" r="2.45" fill="#191919"/>
+<circle cx="176" cy="142" r="2.45" fill="#191919"/>
+<circle cx="176" cy="156" r="2.45" fill="#191919"/>
+<circle cx="190" cy="86" r="2.45" fill="#191919"/>
+<circle cx="190" cy="100" r="2.45" fill="#191919"/>
+<circle cx="190" cy="114" r="2.45" fill="#191919"/>
+<circle cx="190" cy="128" r="2.45" fill="#191919"/>
+<circle cx="190" cy="142" r="2.45" fill="#191919"/>
+<circle cx="190" cy="156" r="2.45" fill="#191919"/>
+<circle cx="204" cy="86" r="2.45" fill="#191919"/>
+<circle cx="204" cy="100" r="2.45" fill="#191919"/>
+<circle cx="204" cy="114" r="2.45" fill="#191919"/>
+<circle cx="204" cy="128" r="2.45" fill="#191919"/>
+<circle cx="204" cy="142" r="2.45" fill="#191919"/>
+<circle cx="204" cy="156" r="2.45" fill="#191919"/>
+<path d="M395 106h-6v30h6 M473 106h6v30h-6" fill="none" stroke="#1757ac" stroke-width="1.6"/>
+<circle cx="399" cy="114" r="2.45" fill="#1757ac"/>
+<circle cx="399" cy="128" r="2.45" fill="#1757ac"/>
+<circle cx="413" cy="114" r="2.45" fill="#1757ac"/>
+<circle cx="413" cy="128" r="2.45" fill="#1757ac"/>
+<circle cx="427" cy="114" r="2.45" fill="#1757ac"/>
+<circle cx="427" cy="128" r="2.45" fill="#1757ac"/>
+<circle cx="441" cy="114" r="2.45" fill="#1757ac"/>
+<circle cx="441" cy="128" r="2.45" fill="#1757ac"/>
+<circle cx="455" cy="114" r="2.45" fill="#1757ac"/>
+<circle cx="455" cy="128" r="2.45" fill="#1757ac"/>
+<circle cx="469" cy="114" r="2.45" fill="#1757ac"/>
+<circle cx="469" cy="128" r="2.45" fill="#1757ac"/>
+<path d="M566 78h-6v86h6 M588 78h6v86h-6" fill="none" stroke="#1757ac" stroke-width="1.6"/>
+<circle cx="570" cy="86" r="2.45" fill="#1757ac"/>
+<circle cx="570" cy="100" r="2.45" fill="#1757ac"/>
+<circle cx="570" cy="114" r="2.45" fill="#1757ac"/>
+<circle cx="570" cy="128" r="2.45" fill="#1757ac"/>
+<circle cx="570" cy="142" r="2.45" fill="#1757ac"/>
+<circle cx="570" cy="156" r="2.45" fill="#1757ac"/>
+<circle cx="584" cy="86" r="2.45" fill="#1757ac"/>
+<circle cx="584" cy="100" r="2.45" fill="#1757ac"/>
+<circle cx="584" cy="114" r="2.45" fill="#1757ac"/>
+<circle cx="584" cy="128" r="2.45" fill="#1757ac"/>
+<circle cx="584" cy="142" r="2.45" fill="#1757ac"/>
+<circle cx="584" cy="156" r="2.45" fill="#1757ac"/>
+<text x="285" y="130" fill="#191919" font-size="24" font-weight="700" text-anchor="middle">＋</text>
+<path d="M499 121H541 M533 115L541 121L533 127" fill="none" stroke="#1757ac" stroke-width="1.7"/>
+<text x="434" y="198" fill="#1757ac" font-size="21" font-weight="400" text-anchor="middle">縮める</text>
+<text x="577" y="198" fill="#1757ac" font-size="21" font-weight="400" text-anchor="middle">戻す</text>
+<text x="169" y="198" fill="#191919" font-size="21" font-weight="400" text-anchor="middle">元の計算</text>
+<text x="489" y="239" fill="#555" font-size="18" font-weight="400" text-anchor="middle">例　6次元 → 2次元 → 6次元（ランク2）</text>
+<path d="M14 260H686" fill="none" stroke="#aaa" stroke-width="1"/>
+<text x="350" y="302" fill="#191919" font-size="23" font-weight="700" text-anchor="middle">出力 ＝ 元の計算結果 ＋ 倍率 × 補正用の計算結果</text>
+</svg>

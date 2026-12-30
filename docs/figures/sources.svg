@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="259" viewBox="0 0 700 259" font-family="BIZ UDPGothic,Hiragino Sans,Noto Sans JP,Yu Gothic,sans-serif" role="img" aria-labelledby="description">
+<title id="description">文を読み上げる三種類の音声。合成音声で用語を、公開音声で一般の日本語や囁き声を学ぶ。</title>
+<rect width="700" height="259" fill="#fff"/>
+<text x="78" y="35" fill="#555" font-size="20" font-weight="400" text-anchor="middle">音声の種類</text>
+<text x="282" y="35" fill="#555" font-size="20" font-weight="400" text-anchor="middle">音源・資料</text>
+<text x="523" y="35" fill="#555" font-size="20" font-weight="400" text-anchor="middle">学習に取り入れるもの</text>
+<path d="M14 50H686" fill="none" stroke="#191919" stroke-width="1.5"/>
+<text x="78" y="92" fill="#191919" font-size="22" font-weight="700" text-anchor="middle">合成音声</text>
+<text x="78" y="189" fill="#191919" font-size="22" font-weight="700" text-anchor="middle">公開音声</text>
+<path d="M140 84H182 M140 181H155V150H182 M155 181V213H182" fill="none" stroke="#555" stroke-width="1.8"/>
+<text x="207" y="92" fill="#1757ac" font-size="22" font-weight="700" text-anchor="start">Irodori-TTS</text>
+<text x="377" y="92" fill="#191919" font-size="21" font-weight="400" text-anchor="start">ゲーム用語を含む多様な発話</text>
+<text x="207" y="156" fill="#1757ac" font-size="22" font-weight="700" text-anchor="start">FLEURS</text>
+<text x="377" y="156" fill="#191919" font-size="21" font-weight="400" text-anchor="start">一般の日本語の読み上げ</text>
+<text x="207" y="220" fill="#1757ac" font-size="22" font-weight="700" text-anchor="start">JVS</text>
+<text x="377" y="220" fill="#191919" font-size="21" font-weight="400" text-anchor="start">人の囁き声</text>
+<path d="M14 247H686" fill="none" stroke="#191919" stroke-width="1.5"/>
+</svg>
