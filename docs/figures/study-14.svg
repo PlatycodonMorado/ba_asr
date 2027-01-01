@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="'Yu Gothic', 'Hiragino Sans', sans-serif" style="background:white;color:#202020" viewBox="0 0 560 262" role="img" aria-label="用語を木の形に並べ、枝をたどるほど加点が増え、外れると取り消す図" font-size="17" text-anchor="middle"><g stroke="#888" stroke-width="2" fill="none">
+<path d="M42 128L92 56M42 128L92 218M128 218H192M228 218H292"/>
+<path stroke="#1a62c5" stroke-width="3" d="M128 50H192M228 50H292"/>
+<path stroke="#b8480f" stroke-dasharray="5 4" d="M224 62L294 132"/></g><g fill="#fff" stroke="#888" stroke-width="2">
+<circle cx="30" cy="136" r="16"/>
+<circle cx="110" cy="218" r="18"/>
+<circle cx="210" cy="218" r="18"/>
+<circle cx="310" cy="218" r="18"/><g stroke="#1a62c5">
+<circle cx="110" cy="50" r="18"/>
+<circle cx="210" cy="50" r="18"/>
+<circle cx="310" cy="50" r="18" fill="#1a62c5"/></g>
+<circle cx="310" cy="138" r="18" stroke="#b8480f" stroke-dasharray="5 4"/></g><g font-size="19">
+<text x="110" y="56">グ</text>
+<text x="210" y="56">ラ</text>
+<text x="310" y="56" fill="#fff">ー</text>
+<text x="310" y="144" fill="#b8480f">っ</text><g fill="#666">
+<text x="110" y="224">ル</text>
+<text x="210" y="224">ネ</text>
+<text x="310" y="224">カ</text></g></g>
+<text x="30" y="140" font-size="14">先頭</text><g fill="#1a62c5">
+<rect x="103" y="76" width="14" height="9"/>
+<rect x="194" y="76" width="14" height="9"/>
+<rect x="212" y="76" width="14" height="9"/>
+<rect x="285" y="76" width="14" height="9"/>
+<rect x="303" y="76" width="14" height="9"/>
+<rect x="321" y="76" width="14" height="9"/></g>
+<text x="210" y="16" font-size="16" fill="#1a62c5">枝をたどるほど、加点（■）が増える</text><g text-anchor="start">
+<text x="350" y="46" fill="#1a62c5" font-weight="700">「グラー」が完成</text>
+<text x="350" y="67">加点は満点</text>
+<text x="350" y="134" fill="#b8480f" font-weight="700">「グラっ」で枝から外れる</text>
+<text x="350" y="155">加点を全部取り消す</text>
+<text x="350" y="223" fill="#666">「ルネカ」の枝</text></g></svg>

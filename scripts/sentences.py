@@ -177,7 +177,7 @@ def plan(T, limit, end, problem='max', N=10082, legacy=2011, force=None):
     for i, ids in roots.items():
         if sum((high[j] for j in ids)) > 23:
             cons(ones(ids), h=23)
-        used = var(0, 1, -1 if problem == 'max' else 0)
+        used = var(0, 1, -1 if problem == 'max' else 0, integer=1)
         types.append(used)
         cons({**ones(ids), used: -1}, 0)
         old = [j for j in ids if j < old_count]
@@ -185,7 +185,7 @@ def plan(T, limit, end, problem='max', N=10082, legacy=2011, force=None):
             if old == ids:
                 sources.append(used)
             else:
-                f = var(0, 1)
+                f = var(0, 1, integer=1)
                 cons({**ones(old), f: -1}, 0)
                 sources.append(f)
         for g in sorted(set(''.join((T[j].kind for j in ids)))):
@@ -298,7 +298,7 @@ def assign_small(g, T, slots, Y, rng, cap, ends, peak):
         if cat == 'root':
             cons(d, h=cap)
             if cap > 1:
-                u = new(cap - 1, 0)
+                u = new(cap - 1, integer=1)
                 extras[w][u] = 1
                 cons({**d, u: -1}, h=1)
         elif cat == 'other8':

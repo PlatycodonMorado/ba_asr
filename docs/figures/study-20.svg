@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="'Yu Gothic', 'Hiragino Sans', sans-serif" style="background:white;color:#202020" font-size="18" role="img" aria-label="強さ0から6までの再現率、適合率、CER" viewBox="-14 -14 576 554">
+<rect x="20" y="-7" width="12" height="12" rx="6" fill="#1f6fd1"/>
+<text x="38" y="4">条件10</text>
+<path d="M108 5l7-13 7 13z" fill="#c4501b"/>
+<text x="128" y="4">条件19</text>
+<text x="12" y="35" font-weight="700">再現率（高いほど良い）</text>
+<path d="M50 154H548" stroke="#ddd"/>
+<text x="44" y="158" text-anchor="end" font-size="15.5" fill="#555">70%</text>
+<path d="M50 129H548" stroke="#ddd"/>
+<text x="44" y="133" text-anchor="end" font-size="15.5" fill="#555">75%</text>
+<path d="M50 104H548" stroke="#ddd"/>
+<text x="44" y="108" text-anchor="end" font-size="15.5" fill="#555">80%</text>
+<path d="M50 79H548" stroke="#ddd"/>
+<text x="44" y="83" text-anchor="end" font-size="15.5" fill="#555">85%</text>
+<path d="M50 54H548" stroke="#ddd"/>
+<text x="44" y="58" text-anchor="end" font-size="15.5" fill="#555">90%</text>
+<path d="M452 54v100" stroke="#777" stroke-dasharray="4 4"/>
+<text x="446" y="148" text-anchor="end" font-size="15.5" fill="#555">採用した強さ5</text>
+<path d="M62 134.0L140 113.5L218 103.0L296 97.5L374 91.5L452 79.0L530 75.5" fill="none" stroke="#1f6fd1" stroke-width="2"/>
+<circle cx="62" cy="134.0" r="5" fill="#1f6fd1"/>
+<circle cx="140" cy="113.5" r="5" fill="#1f6fd1"/>
+<circle cx="218" cy="103.0" r="5" fill="#1f6fd1"/>
+<circle cx="296" cy="97.5" r="5" fill="#1f6fd1"/>
+<circle cx="374" cy="91.5" r="5" fill="#1f6fd1"/>
+<circle cx="452" cy="79.0" r="5" fill="#1f6fd1"/>
+<circle cx="530" cy="75.5" r="5" fill="#1f6fd1"/>
+<path d="M62 135.5L140 112.0L218 96.0L296 90.5L374 81.0L452 75.0L530 73.0" fill="none" stroke="#c4501b" stroke-width="2"/>
+<path d="M56 140.5l6-11 6 11z" fill="#c4501b"/>
+<path d="M134 117.0l6-11 6 11z" fill="#c4501b"/>
+<path d="M212 101.0l6-11 6 11z" fill="#c4501b"/>
+<path d="M290 95.5l6-11 6 11z" fill="#c4501b"/>
+<path d="M368 86.0l6-11 6 11z" fill="#c4501b"/>
+<path d="M446 80.0l6-11 6 11z" fill="#c4501b"/>
+<path d="M524 78.0l6-11 6 11z" fill="#c4501b"/>
+<text x="62" y="172" text-anchor="middle" font-size="15.5" fill="#555">0</text>
+<text x="140" y="172" text-anchor="middle" font-size="15.5" fill="#555">1</text>
+<text x="218" y="172" text-anchor="middle" font-size="15.5" fill="#555">2</text>
+<text x="296" y="172" text-anchor="middle" font-size="15.5" fill="#555">3</text>
+<text x="374" y="172" text-anchor="middle" font-size="15.5" fill="#555">4</text>
+<text x="452" y="172" text-anchor="middle" font-size="15.5" fill="#555">5</text>
+<text x="530" y="172" text-anchor="middle" font-size="15.5" fill="#555">6</text>
+<text x="12" y="205" font-weight="700">適合率（高いほど良い）</text>
+<path d="M50 324H548" stroke="#ddd"/>
+<text x="44" y="328" text-anchor="end" font-size="15.5" fill="#555">90%</text>
+<path d="M50 299H548" stroke="#ddd"/>
+<text x="44" y="303" text-anchor="end" font-size="15.5" fill="#555">92%</text>
+<path d="M50 274H548" stroke="#ddd"/>
+<text x="44" y="278" text-anchor="end" font-size="15.5" fill="#555">94%</text>
+<path d="M50 249H548" stroke="#ddd"/>
+<text x="44" y="253" text-anchor="end" font-size="15.5" fill="#555">96%</text>
+<path d="M50 224H548" stroke="#ddd"/>
+<text x="44" y="228" text-anchor="end" font-size="15.5" fill="#555">98%</text>
+<path d="M452 224v100" stroke="#777" stroke-dasharray="4 4"/>
+<path d="M62 250.2L140 255.3L218 261.5L296 271.5L374 280.3L452 286.5L530 309.0" fill="none" stroke="#1f6fd1" stroke-width="2"/>
+<circle cx="62" cy="250.2" r="5" fill="#1f6fd1"/>
+<circle cx="140" cy="255.3" r="5" fill="#1f6fd1"/>
+<circle cx="218" cy="261.5" r="5" fill="#1f6fd1"/>
+<circle cx="296" cy="271.5" r="5" fill="#1f6fd1"/>
+<circle cx="374" cy="280.3" r="5" fill="#1f6fd1"/>
+<circle cx="452" cy="286.5" r="5" fill="#1f6fd1"/>
+<circle cx="530" cy="309.0" r="5" fill="#1f6fd1"/>
+<path d="M62 254.0L140 251.5L218 252.7L296 261.5L374 277.7L452 294.0L530 309.0" fill="none" stroke="#c4501b" stroke-width="2"/>
+<path d="M56 259.0l6-11 6 11z" fill="#c4501b"/>
+<path d="M134 256.5l6-11 6 11z" fill="#c4501b"/>
+<path d="M212 257.8l6-11 6 11z" fill="#c4501b"/>
+<path d="M290 266.5l6-11 6 11z" fill="#c4501b"/>
+<path d="M368 282.7l6-11 6 11z" fill="#c4501b"/>
+<path d="M446 299.0l6-11 6 11z" fill="#c4501b"/>
+<path d="M524 314.0l6-11 6 11z" fill="#c4501b"/>
+<text x="62" y="342" text-anchor="middle" font-size="15.5" fill="#555">0</text>
+<text x="140" y="342" text-anchor="middle" font-size="15.5" fill="#555">1</text>
+<text x="218" y="342" text-anchor="middle" font-size="15.5" fill="#555">2</text>
+<text x="296" y="342" text-anchor="middle" font-size="15.5" fill="#555">3</text>
+<text x="374" y="342" text-anchor="middle" font-size="15.5" fill="#555">4</text>
+<text x="452" y="342" text-anchor="middle" font-size="15.5" fill="#555">5</text>
+<text x="530" y="342" text-anchor="middle" font-size="15.5" fill="#555">6</text>
+<text x="12" y="375" font-weight="700">CER（低いほど良い）</text>
+<path d="M50 494H548" stroke="#ddd"/>
+<text x="44" y="498" text-anchor="end" font-size="15.5" fill="#555">11.0%</text>
+<path d="M50 460.6666666666667H548" stroke="#ddd"/>
+<text x="44" y="464.6666666666667" text-anchor="end" font-size="15.5" fill="#555">11.5%</text>
+<path d="M50 427.33333333333337H548" stroke="#ddd"/>
+<text x="44" y="431.33333333333337" text-anchor="end" font-size="15.5" fill="#555">12.0%</text>
+<path d="M50 394H548" stroke="#ddd"/>
+<text x="44" y="398" text-anchor="end" font-size="15.5" fill="#555">12.5%</text>
+<path d="M452 394v100" stroke="#777" stroke-dasharray="4 4"/>
+<path d="M62 440.0L140 464.7L218 471.3L296 470.0L374 465.3L452 473.3L530 464.0" fill="none" stroke="#1f6fd1" stroke-width="2"/>
+<circle cx="62" cy="440.0" r="5" fill="#1f6fd1"/>
+<circle cx="140" cy="464.7" r="5" fill="#1f6fd1"/>
+<circle cx="218" cy="471.3" r="5" fill="#1f6fd1"/>
+<circle cx="296" cy="470.0" r="5" fill="#1f6fd1"/>
+<circle cx="374" cy="465.3" r="5" fill="#1f6fd1"/>
+<circle cx="452" cy="473.3" r="5" fill="#1f6fd1"/>
+<circle cx="530" cy="464.0" r="5" fill="#1f6fd1"/>
+<path d="M62 425.3L140 456.0L218 472.0L296 470.7L374 464.0L452 459.3L530 436.0" fill="none" stroke="#c4501b" stroke-width="2"/>
+<path d="M56 430.3l6-11 6 11z" fill="#c4501b"/>
+<path d="M134 461.0l6-11 6 11z" fill="#c4501b"/>
+<path d="M212 477.0l6-11 6 11z" fill="#c4501b"/>
+<path d="M290 475.7l6-11 6 11z" fill="#c4501b"/>
+<path d="M368 469.0l6-11 6 11z" fill="#c4501b"/>
+<path d="M446 464.3l6-11 6 11z" fill="#c4501b"/>
+<path d="M524 441.0l6-11 6 11z" fill="#c4501b"/>
+<text x="62" y="512" text-anchor="middle" font-size="15.5" fill="#555">0</text>
+<text x="140" y="512" text-anchor="middle" font-size="15.5" fill="#555">1</text>
+<text x="218" y="512" text-anchor="middle" font-size="15.5" fill="#555">2</text>
+<text x="296" y="512" text-anchor="middle" font-size="15.5" fill="#555">3</text>
+<text x="374" y="512" text-anchor="middle" font-size="15.5" fill="#555">4</text>
+<text x="452" y="512" text-anchor="middle" font-size="15.5" fill="#555">5</text>
+<text x="530" y="512" text-anchor="middle" font-size="15.5" fill="#555">6</text>
+<text x="296" y="530" text-anchor="middle" font-size="15.5" fill="#555">加点の強さ</text></svg>
