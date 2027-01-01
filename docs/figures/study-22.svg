@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="'Yu Gothic', 'Hiragino Sans', sans-serif" style="background:white;color:#202020" viewBox="0 0 562 215" role="img" aria-label="強さ5と強さ8の比較">
+<text x="281" y="18" font-size="16" text-anchor="middle" font-weight="700">条件10で加点を強くすると、何回増えるか</text><line x1="6" x2="556" y1="32" y2="32" stroke="#191919"/>
+<text x="232" y="56" font-size="15" text-anchor="middle">強さ5</text>
+<text x="372" y="56" font-size="15" text-anchor="middle">強さ8</text>
+<text x="496" y="56" font-size="15" text-anchor="middle">差</text>
+<text x="8" y="98" font-size="17" text-anchor="start" font-weight="700">読みが一致</text>
+<text x="232" y="98" font-size="17" text-anchor="middle">647回</text>
+<path d="M283 92h38m-7-5l7 5l-7 5" fill="none" stroke="#555" stroke-width="1.5"/>
+<text x="372" y="98" font-size="17" text-anchor="middle">653回</text>
+<text x="496" y="98" font-size="19" text-anchor="middle" fill="#195bb5" font-weight="700">6回増</text><line x1="6" x2="556" y1="120" y2="120" stroke="#ddd"/>
+<text x="8" y="154" font-size="17" text-anchor="start" font-weight="700">誤検出</text>
+<text x="232" y="154" font-size="17" text-anchor="middle">49回</text>
+<path d="M283 148h38m-7-5l7 5l-7 5" fill="none" stroke="#555" stroke-width="1.5"/>
+<text x="372" y="154" font-size="17" text-anchor="middle">739回</text>
+<text x="496" y="154" font-size="19" text-anchor="middle" fill="#ac410c" font-weight="700">690回増</text><line x1="6" x2="556" y1="176" y2="176" stroke="#191919"/>
+<text x="281" y="202" font-size="14" text-anchor="middle">録音464本。600ステップ目の重みとビーム幅3は共通。</text></svg>

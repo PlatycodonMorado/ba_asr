@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="'Yu Gothic', 'Hiragino Sans', sans-serif" style="background:white;color:#202020" viewBox="-6 0 572 374" role="img" aria-label="合成音声と実音声を学習させる3通りの順番" font-size="16">
+<rect x="270" y="4" width="16" height="12" fill="#1a62c5"/>
+<text x="292" y="15" >合成音声</text>
+<rect x="385" y="4" width="16" height="12" fill="#555"/>
+<text x="407" y="15" >実音声（FLEURS）</text>
+<text x="4" y="44" font-size="19" font-weight="700">同じバッチ中に混ぜる（条件10など）</text>
+<text x="4" y="64" font-size="16" fill="#555">どのステップでも、16本のうち2〜3本が実音声</text>
+<path d="M4 72H556" stroke="#999"/>
+<rect x="10" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="17.8" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="25.6" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="33.4" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="41.2" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="49" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="56.8" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="64.6" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="72.4" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="80.2" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="88" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="95.8" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="103.6" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="111.4" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="119.2" y="84" width="6.3" height="18" fill="#555"/>
+<rect x="127" y="84" width="6.3" height="18" fill="#555"/>
+<text x="72" y="120" text-anchor="middle">ステップ1</text>
+<rect x="148" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="155.8" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="163.6" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="171.4" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="179.2" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="187" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="194.8" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="202.6" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="210.4" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="218.2" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="226" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="233.8" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="241.6" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="249.4" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="257.2" y="84" width="6.3" height="18" fill="#555"/>
+<rect x="265" y="84" width="6.3" height="18" fill="#555"/>
+<text x="210" y="120" text-anchor="middle">ステップ2</text>
+<rect x="286" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="293.8" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="301.6" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="309.4" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="317.2" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="325" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="332.8" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="340.6" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="348.4" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="356.2" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="364" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="371.8" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="379.6" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="387.4" y="84" width="6.3" height="18" fill="#555"/>
+<rect x="395.2" y="84" width="6.3" height="18" fill="#555"/>
+<rect x="403" y="84" width="6.3" height="18" fill="#555"/>
+<text x="348" y="120" text-anchor="middle">ステップ3</text>
+<rect x="424" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="431.8" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="439.6" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="447.4" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="455.2" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="463" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="470.8" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="478.6" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="486.4" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="494.2" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="502" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="509.8" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="517.6" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="525.4" y="84" width="6.3" height="18" fill="#1a62c5"/>
+<rect x="533.2" y="84" width="6.3" height="18" fill="#555"/>
+<rect x="541" y="84" width="6.3" height="18" fill="#555"/>
+<text x="486" y="120" text-anchor="middle">ステップ4</text>
+<text x="4" y="156" font-size="19" font-weight="700">実音声だけのバッチのステップを挟む（条件03・19など）</text>
+<text x="4" y="176" font-size="16" fill="#555">四角一つが1ステップ。731ステップのうち100ステップが実音声</text>
+<path d="M4 184H556" stroke="#999"/>
+<rect x="10" y="196" width="44" height="18" fill="#1a62c5"/>
+<text x="32.0" y="231" text-anchor="middle">1</text>
+<rect x="59.4" y="196" width="44" height="18" fill="#1a62c5"/>
+<text x="81.4" y="231" text-anchor="middle">2</text>
+<rect x="108.8" y="196" width="44" height="18" fill="#1a62c5"/>
+<text x="130.8" y="231" text-anchor="middle">3</text>
+<rect x="158.2" y="196" width="44" height="18" fill="#555"/>
+<text x="180.2" y="231" text-anchor="middle">4</text>
+<rect x="207.6" y="196" width="44" height="18" fill="#1a62c5"/>
+<text x="229.6" y="231" text-anchor="middle">5</text>
+<rect x="257" y="196" width="44" height="18" fill="#1a62c5"/>
+<text x="279.0" y="231" text-anchor="middle">6</text>
+<rect x="306.4" y="196" width="44" height="18" fill="#1a62c5"/>
+<text x="328.4" y="231" text-anchor="middle">7</text>
+<rect x="355.8" y="196" width="44" height="18" fill="#1a62c5"/>
+<text x="377.8" y="231" text-anchor="middle">8</text>
+<rect x="405.2" y="196" width="44" height="18" fill="#1a62c5"/>
+<text x="427.2" y="231" text-anchor="middle">9</text>
+<rect x="454.6" y="196" width="44" height="18" fill="#1a62c5"/>
+<text x="476.6" y="231" text-anchor="middle">10</text>
+<rect x="504" y="196" width="44" height="18" fill="#555"/>
+<text x="526.0" y="231" text-anchor="middle">11</text>
+<text x="4" y="250" font-size="16" fill="#555">ステップ</text>
+<text x="4" y="282" font-size="19" font-weight="700">片方を使い切ってから切り替える（条件05など）</text>
+<text x="4" y="302" font-size="16" fill="#555">条件07は、この逆の順番</text>
+<path d="M4 310H556" stroke="#999"/>
+<rect x="10" y="322" width="74" height="18" fill="#555"/>
+<rect x="86" y="322" width="464" height="18" fill="#1a62c5"/>
+<text x="47" y="358" text-anchor="middle">100ステップ</text>
+<text x="318" y="358" text-anchor="middle">631ステップ</text></svg>

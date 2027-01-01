@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="'Yu Gothic', 'Hiragino Sans', sans-serif" style="background:white;color:#202020" viewBox="0 0 600 283" role="img" aria-label="音の特徴と書きかけの文を使い、次の候補を選ぶ" font-size="19" text-anchor="middle">
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+<path d="M0 0L7 3.5 0 7" fill="#505050"/></marker></defs>
+<g fill="none" stroke="#505050" stroke-width="1.6" marker-end="url(#arrow)">
+<path d="M144 36V60"/>
+<path d="M144 90V124H251L278 149"/>
+<path d="M437 36V124H349L322 149"/>
+<path d="M300 181V208"/>
+<path d="M405 228H574V23H549"/></g>
+<g font-weight="600">
+<text x="144" y="29">録音「ガルドロ…」</text>
+<text x="437" y="29">書きかけの文「ガルド」</text>
+<text x="144" y="82">エンコーダー</text>
+<text x="300" y="171">デコーダー</text></g>
+<g fill="#195bb5">
+<text x="201" y="114" font-size="16">音の特徴</text>
+<text x="300" y="235" font-weight="700" font-size="23">「ロ」「ラ」…</text></g>
+<g fill="#444" font-size="16">
+<text x="300" y="265">続きの候補</text>
+<text x="481" y="170">一つ選んで</text>
+<text x="481" y="193">文末に加える</text></g>
+</svg>

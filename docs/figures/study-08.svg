@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="'Yu Gothic', 'Hiragino Sans', sans-serif" style="background:white;color:#202020" viewBox="0 0 460 146"  font-size="16" fill="#111" role="img" aria-label="図8">
+<text x="112" y="22" text-anchor="middle" font-weight="700">同じ語尾を繰り返す</text>
+<text x="348" y="22" text-anchor="middle" font-weight="700">用語の位置と語尾を変える</text>
+<path d="M10 34H214M246 34H450" stroke="#111"/>
+<text x="100" y="62" text-anchor="end"><tspan fill="#1f6fd1" font-weight="700">イル</tspan></text>
+<text x="104" y="62">はまだ。</text>
+<path d="M104 68H164" stroke="#c4501b" stroke-width="2"/>
+<text x="100" y="96" text-anchor="end"><tspan fill="#1f6fd1" font-weight="700">ルミナ</tspan></text>
+<text x="104" y="96">はまだ。</text>
+<path d="M104 102H164" stroke="#c4501b" stroke-width="2"/>
+<text x="100" y="130" text-anchor="end"><tspan fill="#1f6fd1" font-weight="700">リネ</tspan></text>
+<text x="104" y="130">はまだ。</text>
+<path d="M104 136H164" stroke="#c4501b" stroke-width="2"/>
+<text x="348" y="62" text-anchor="middle"><tspan fill="#1f6fd1" font-weight="700">イル</tspan> を挟んで…</text>
+<text x="348" y="96" text-anchor="middle">すぐ下、<tspan fill="#1f6fd1" font-weight="700">ルミナ</tspan></text>
+<text x="348" y="130" text-anchor="middle">…と <tspan fill="#1f6fd1" font-weight="700">リネ</tspan> の二択。</text></svg>

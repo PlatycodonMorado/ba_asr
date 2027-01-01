@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="'Yu Gothic', 'Hiragino Sans', sans-serif" style="background:white;color:#202020" viewBox="0 0 600 213" role="img" aria-label="ナツノと夏野は表記が異なるが読みは一致する" font-size="19" text-anchor="middle">
+<path d="M93 44H305M331 44H587M93 155H305M331 155H587" stroke="#555"/>
+<text x="199" y="31">表記の比較</text>
+<text x="459" y="31">読みの比較</text>
+<g font-weight="600">
+<text x="45" y="80">正解</text>
+<text x="45" y="135">認識例</text>
+<text x="139" y="80">コハク</text>
+<text x="139" y="135">コハク</text>
+<text x="199" y="80">と</text>
+<text x="199" y="135">と</text></g>
+<path d="M139 90V110M199 90V110M371 90V110M431 90V110M473 90V110M515 90V110M557 90V110" stroke="#999"/>
+<g fill="#ad410b" font-weight="700">
+<text x="261" y="80">ナツノ</text>
+<text x="261" y="134">夏野</text>
+<text x="261" y="107">×</text>
+<text x="199" y="191">表記は1語一致</text></g>
+<g fill="#195bb5">
+<text x="371" y="80">こはく</text>
+<text x="431" y="80">と</text>
+<text x="473" y="80">な</text>
+<text x="515" y="80">つ</text>
+<text x="557" y="80">の</text>
+<text x="371" y="135">こはく</text>
+<text x="431" y="135">と</text>
+<text x="473" y="135">な</text>
+<text x="515" y="135">つ</text>
+<text x="557" y="135">の</text>
+<text x="459" y="191" font-weight="700">2語とも読みが一致</text></g>
+</svg>
